@@ -16,6 +16,9 @@ enum OriginMode { BOSS_LOCAL, WORLD_ABSOLUTE, PLAYER_POSITION }
 @export var bullet: BulletBehaviorConfig
 @export var sub_shape: BulletPatternConfig = null
 
+## 仅作为 sub_shape 内层时生效：内层发射完成后立刻回收母弹（母弹消失、子弹接续）。
+@export var consume_owner_on_complete: bool = false
+
 ## 每轮演化（可选，通用变换层，不依赖底层曲线类型）：
 ## 操作 TransformCurve 的 rotation_degrees / scale，包任意曲线都适用。
 @export var angle_increment_per_round: float = 0.0
@@ -56,7 +59,12 @@ func build(owner_node: Node2D) -> BossBulletPattern:
 	if bullet != null:
 		pattern.emitter.set_meta("bullet_scene", bullet.bullet_scene)
 
-	pattern.timeline = timeline
+	# timeline 持有轮次/计时等运行状态，必须每个 Pattern 实例独占一份；
+	# 否则套娃内层与重复 build 会共享同一个计时器，互相重置或抢触发。
+	if timeline != null:
+		pattern.timeline = timeline.duplicate() as TimelineDriver
+	else:
+		pattern.timeline = null
 	pattern.sub_shape = sub_shape
 	return pattern
 

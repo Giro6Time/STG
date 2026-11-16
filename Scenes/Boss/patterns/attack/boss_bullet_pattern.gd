@@ -119,6 +119,7 @@ func _bind_sub_shapes(spawned: Array[BulletBase]) -> void:
 		inner.start_pattern(bullet)
 		# 绑定字典必须为同一实例（signal 回调按引用传递，has() 才生效）
 		var binding: Dictionary = {"bullet": bullet, "pattern": inner}
+		binding["consume_owner"] = sub_shape.consume_owner_on_complete
 		var callback := _on_sub_bullet_recycled.bind(binding)
 		binding["callback"] = callback
 		_sub_bindings.append(binding)
@@ -139,6 +140,10 @@ func _update_sub_patterns(runtime_data: FlowPhaseRuntimeData) -> void:
 			continue
 		inner.origin = bullet.global_position
 		inner.update_pattern(runtime_data)
+
+		# 内层发射完成即回收母弹：母弹当帧消失，看起来像"母弹变成子弹射出去"。
+		if bool(binding.get("consume_owner", false)) and inner.is_completed():
+			bullet.recycle()
 
 
 ## 母弹被回收（进对象池）时释放对应子 pattern。
