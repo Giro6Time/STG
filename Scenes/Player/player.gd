@@ -48,6 +48,8 @@ var _hurted: bool = false
 # 初始化玩家血量并注册调试碰撞绘制。
 func _ready() -> void:
 	DebugHelper.register_debug_drawable(self)
+	# 弹幕瞄准与追踪统一通过 players group 取玩家，必须显式加入。
+	add_to_group("players")
 	hp = max_hp
 	lives = max_lives
 	_sync_graze_radius()
