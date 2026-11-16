@@ -17,3 +17,16 @@ func stop_pattern() -> void:
 	if _is_running:
 		DebugState.debug_log("Boss attack stop: %s" % get_pattern_label(), "Boss")
 	super.stop_pattern()
+
+
+# 通过 group 查找当前场景的主 BulletLayer（所有发射源共用）。
+func get_bullet_layer() -> BulletLayer:
+	var tree: SceneTree = get_tree()
+	if tree == null:
+		return null
+	return tree.get_first_node_in_group(BulletLayer.GROUP_NAME) as BulletLayer
+
+
+# 玩家：优先运行数据，测试场景回退 players group。
+func get_player_node(runtime_data: FlowPhaseRuntimeData) -> Node2D:
+	return BossArena.get_player(runtime_data, get_tree())

@@ -64,11 +64,11 @@ func update_pattern(runtime_data: FlowPhaseRuntimeData) -> void:
 		_apply_evolution(round_index)
 		_emit_round(round_index, _get_timeline_vars())
 		if emitter.emission_mode == PatternEmitter.EmissionMode.STREAM:
-			emitter.emit_begin(_get_bullet_layer(), _get_bullet_scene(), _get_bullet_init_data(), origin)
+			emitter.emit_begin(get_bullet_layer(), _get_bullet_scene(), _get_bullet_init_data(), origin)
 			_streaming = true
 			emitter.emit_next_step()
 		else:
-			var spawned: Array[BulletBase] = emitter.emit_once(_get_bullet_layer(), _get_bullet_scene(), _get_bullet_init_data(), origin)
+			var spawned: Array[BulletBase] = emitter.emit_once(get_bullet_layer(), _get_bullet_scene(), _get_bullet_init_data(), origin)
 			_bind_sub_shapes(spawned)
 
 	# 套娃子 pattern 由 _process 独立驱动（跟随母弹位置），这里不再重复 tick
@@ -171,13 +171,6 @@ func _get_timeline_vars() -> Dictionary:
 	if timeline is RepeatTimelineDriver:
 		return (timeline as RepeatTimelineDriver).get_vars()
 	return {}
-
-
-func _get_bullet_layer() -> BulletLayer:
-	var tree: SceneTree = get_tree()
-	if tree == null:
-		return null
-	return tree.get_first_node_in_group(BulletLayer.GROUP_NAME) as BulletLayer
 
 
 func _get_bullet_scene() -> PackedScene:
