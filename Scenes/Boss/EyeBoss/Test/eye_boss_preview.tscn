@@ -1,0 +1,21 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://Scenes/BulletLayer/bullet_layer.tscn" id="1_bullet_layer"]
+[ext_resource type="PackedScene" path="res://Scenes/Boss/EyeBoss/eye_boss.tscn" id="2_eye_boss"]
+[ext_resource type="Script" path="res://Scenes/Boss/EyeBoss/Test/mock_player_mover.gd" id="3_mock_player"]
+[ext_resource type="Script" path="res://Scenes/Boss/EyeBoss/Test/boss_hp_drain_test.gd" id="4_hp_drain"]
+
+[node name="EyeBossPreview" type="Node2D"]
+
+[node name="BulletLayer" parent="." instance=ExtResource("1_bullet_layer")]
+
+[node name="MockPlayer" type="Node2D" parent="."]
+position = Vector2(200, 600)
+script = ExtResource("3_mock_player")
+
+[node name="EyeBoss" parent="." instance=ExtResource("2_eye_boss")]
+position = Vector2(320, 120)
+
+[node name="HpDrainTest" type="Node" parent="."]
+script = ExtResource("4_hp_drain")
+start_delay = 5.0

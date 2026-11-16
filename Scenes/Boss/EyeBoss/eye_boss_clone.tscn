@@ -1,0 +1,21 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://Scenes/Boss/EyeBoss/eye_boss_clone.gd" id="1_clone_script"]
+[ext_resource type="Texture2D" path="res://Art/EnemyAirframe-tomato/tomatoenemy.png" id="2_placeholder_texture"]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_clone"]
+radius = 20.0
+
+[node name="EyeBossClone" type="Area2D"]
+collision_layer = 4
+collision_mask = 3
+script = ExtResource("1_clone_script")
+max_hp = 60
+auto_shoot = false
+
+[node name="Sprite2D" type="Sprite2D" parent="."]
+scale = Vector2(1.4, 1.4)
+texture = ExtResource("2_placeholder_texture")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("CircleShape2D_clone")
