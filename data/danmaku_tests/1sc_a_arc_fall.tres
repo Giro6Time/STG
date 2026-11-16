@@ -1,0 +1,49 @@
+[gd_resource type="Resource" script_class="BulletPatternConfig" format=3]
+
+[ext_resource type="Script" path="res://Public/emitter/bullet_pattern_config.gd" id="1_config"]
+[ext_resource type="Script" path="res://Public/curve/formula_curve.gd" id="2_formula"]
+[ext_resource type="Script" path="res://Public/sampler/uniform_parameter_sampler.gd" id="3_sampler"]
+[ext_resource type="Script" path="res://Public/emitter/timeline/repeat_timeline_driver.gd" id="4_timeline"]
+[ext_resource type="Script" path="res://Public/emitter/bullet_behavior_config.gd" id="5_behavior"]
+[ext_resource type="Script" path="res://Public/emitter/motion/delayed_linear_motion.gd" id="6_delayed_linear"]
+[ext_resource type="PackedScene" path="res://Scenes/Bullet/ConcreateScene/TomatoBullet.tscn" id="7_bullet_scene"]
+
+[sub_resource type="Resource" id="motion"]
+script = ExtResource("6_delayed_linear")
+delay = 0.5
+speed = 170.0
+acceleration = 40.0
+
+[sub_resource type="Resource" id="bullet"]
+script = ExtResource("5_behavior")
+bullet_scene = ExtResource("7_bullet_scene")
+motion = SubResource("motion")
+damage = 1
+bullet_lifetime = 6.0
+
+[sub_resource type="Resource" id="curve"]
+script = ExtResource("2_formula")
+x_expr = "(t - 0.5) * 2.0 * r"
+y_expr = "-(t - 0.5) * (t - 0.5) * 240.0"
+radius = 140.0
+
+[sub_resource type="Resource" id="sampler"]
+script = ExtResource("3_sampler")
+sample_count = 15
+include_end = true
+
+[sub_resource type="Resource" id="timeline"]
+script = ExtResource("4_timeline")
+rounds = 1
+interval = 0.0
+
+[resource]
+script = ExtResource("1_config")
+display_name = "1SC-A 弧形停滞下落"
+duration = 3.0
+origin_offset = Vector2(0, 70)
+curve = SubResource("curve")
+sampler = SubResource("sampler")
+timeline = SubResource("timeline")
+direction_mode = 3
+bullet = SubResource("bullet")
