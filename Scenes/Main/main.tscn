@@ -6,11 +6,11 @@
 [ext_resource type="PackedScene" path="res://Scenes/Debug/debug_draw_layer.tscn" id="5_debug_draw"]
 [ext_resource type="PackedScene" path="res://Scenes/Message/message_layer.tscn" id="6_message_layer"]
 [ext_resource type="Script" path="res://Scenes/Main/level_manager.gd" id="7_level_manager"]
-[ext_resource type="Resource" path="res://data/levels/level_001.tres" id="8_level_001"]
+[ext_resource type="Resource" path="res://data/levels/level_eyeboss_test.tres" id="8_eye_level"]
 
 [node name="Main" type="Node2D" unique_id=887430896]
 script = ExtResource("7_level_manager")
-level_definition = ExtResource("8_level_001")
+level_definition = ExtResource("8_eye_level")
 
 [node name="Player" parent="." unique_id=499312084 instance=ExtResource("1_1r6ip")]
 position = Vector2(315, 277)

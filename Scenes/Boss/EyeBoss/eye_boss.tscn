@@ -34,6 +34,7 @@ collision_layer = 4
 collision_mask = 3
 script = ExtResource("1_eye_script")
 bullet_scene = ExtResource("4_bullet")
+max_hp = 800
 
 [node name="Sprite2D" type="Sprite2D" parent="."]
 scale = Vector2(2, 2)
