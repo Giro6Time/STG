@@ -3,7 +3,7 @@
 [ext_resource type="PackedScene" path="res://Scenes/BulletLayer/bullet_layer.tscn" id="1_bullet_layer"]
 [ext_resource type="PackedScene" path="res://Scenes/Boss/EyeBoss/eye_boss.tscn" id="2_eye_boss"]
 [ext_resource type="Script" path="res://Scenes/Boss/EyeBoss/Test/mock_player_mover.gd" id="3_mock_player"]
-[ext_resource type="Script" path="res://Scenes/Boss/EyeBoss/Test/boss_hp_drain_test.gd" id="4_hp_drain"]
+[ext_resource type="Script" path="res://Scenes/Boss/EyeBoss/Test/boss_phase_switch_panel.gd" id="4_phase_panel"]
 
 [node name="EyeBossPreview" type="Node2D"]
 
@@ -16,6 +16,78 @@ script = ExtResource("3_mock_player")
 [node name="EyeBoss" parent="." instance=ExtResource("2_eye_boss")]
 position = Vector2(320, 120)
 
-[node name="HpDrainTest" type="Node" parent="."]
-script = ExtResource("4_hp_drain")
-start_delay = 5.0
+[node name="PhaseSwitchPanel" type="CanvasLayer" parent="."]
+script = ExtResource("4_phase_panel")
+
+[node name="Panel" type="PanelContainer" parent="PhaseSwitchPanel"]
+offset_left = 8.0
+offset_top = 68.0
+offset_right = 268.0
+offset_bottom = 250.0
+
+[node name="Margin" type="MarginContainer" parent="PhaseSwitchPanel/Panel"]
+layout_mode = 2
+theme_override_constants/margin_left = 10
+theme_override_constants/margin_top = 8
+theme_override_constants/margin_right = 10
+theme_override_constants/margin_bottom = 8
+
+[node name="VBox" type="VBoxContainer" parent="PhaseSwitchPanel/Panel/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="Title" type="Label" parent="PhaseSwitchPanel/Panel/Margin/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.973, 0.957, 0.91, 1)
+theme_override_font_sizes/font_size = 16
+text = "EyeBoss 阶段测试"
+
+[node name="StatusLabel" type="Label" parent="PhaseSwitchPanel/Panel/Margin/VBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 40)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.72, 0.8, 0.82, 1)
+theme_override_font_sizes/font_size = 13
+text = "状态"
+
+[node name="ButtonGrid" type="GridContainer" parent="PhaseSwitchPanel/Panel/Margin/VBox"]
+layout_mode = 2
+theme_override_constants/h_separation = 6
+theme_override_constants/v_separation = 6
+columns = 3
+
+[node name="Phase1Button" type="Button" parent="PhaseSwitchPanel/Panel/Margin/VBox/ButtonGrid"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(76, 32)
+layout_mode = 2
+text = "1NS"
+
+[node name="Phase2Button" type="Button" parent="PhaseSwitchPanel/Panel/Margin/VBox/ButtonGrid"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(76, 32)
+layout_mode = 2
+text = "1SC"
+
+[node name="Phase3Button" type="Button" parent="PhaseSwitchPanel/Panel/Margin/VBox/ButtonGrid"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(76, 32)
+layout_mode = 2
+text = "2NS"
+
+[node name="Phase4Button" type="Button" parent="PhaseSwitchPanel/Panel/Margin/VBox/ButtonGrid"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(76, 32)
+layout_mode = 2
+text = "2SC"
+
+[node name="Phase5Button" type="Button" parent="PhaseSwitchPanel/Panel/Margin/VBox/ButtonGrid"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(76, 32)
+layout_mode = 2
+text = "3SC"
+
+[node name="ReloadButton" type="Button" parent="PhaseSwitchPanel/Panel/Margin/VBox/ButtonGrid"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(76, 32)
+layout_mode = 2
+text = "重开场景"
