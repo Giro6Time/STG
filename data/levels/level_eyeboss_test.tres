@@ -1,19 +1,19 @@
-[gd_resource type="Resource" script_class="LevelDefinition" format=3]
+[gd_resource type="Resource" script_class="LevelDefinition" format=3 uid="uid://cirs3skkc0jkf"]
 
-[ext_resource type="Script" path="res://Public/level/level_definition.gd" id="1_define"]
-[ext_resource type="Script" path="res://Public/level/level_segment.gd" id="2_seg"]
-[ext_resource type="Script" path="res://Public/level/boss_segment.gd" id="3_boss"]
+[ext_resource type="Script" uid="uid://blh7s8o73dnwn" path="res://Public/level/level_definition.gd" id="1_define"]
+[ext_resource type="Script" uid="uid://cdv3ajn13ngjk" path="res://Public/level/level_segment.gd" id="2_seg"]
+[ext_resource type="Script" uid="uid://bhb8i83lnmf4x" path="res://Public/level/boss_segment.gd" id="3_boss"]
 [ext_resource type="PackedScene" path="res://Scenes/Boss/EyeBoss/eye_boss.tscn" id="4_eye_boss"]
 
 [sub_resource type="Resource" id="Resource_boss_seg"]
 script = ExtResource("3_boss")
 boss_scene = ExtResource("4_eye_boss")
-start_delay = 0.5
 spawn_position = Vector2(316, 134)
 phase_message_ids = {
 2: &"eye_phase_2"
 }
 type = "boss"
+start_delay = 0.5
 
 [resource]
 script = ExtResource("1_define")

@@ -1,21 +1,21 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://d0asd6e7vbmid"]
 
-[ext_resource type="Script" path="res://Scenes/Boss/EyeBoss/eye_boss_clone.gd" id="1_clone_script"]
-[ext_resource type="Texture2D" path="res://Art/EnemyAirframe-tomato/tomatoenemy.png" id="2_placeholder_texture"]
+[ext_resource type="Script" uid="uid://b0bccnhj7eh6s" path="res://Scenes/Boss/EyeBoss/eye_boss_clone.gd" id="1_clone_script"]
+[ext_resource type="Texture2D" uid="uid://cdrsd7hitcj10" path="res://Art/EnemyAirframe-tomato/tomatoenemy.png" id="2_placeholder_texture"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_clone"]
 radius = 20.0
 
-[node name="EyeBossClone" type="Area2D"]
+[node name="EyeBossClone" type="Area2D" unique_id=1260758304]
 collision_layer = 4
 collision_mask = 3
 script = ExtResource("1_clone_script")
-max_hp = 60
+max_hp = 40
 auto_shoot = false
 
-[node name="Sprite2D" type="Sprite2D" parent="."]
+[node name="Sprite2D" type="Sprite2D" parent="." unique_id=1549956612]
 scale = Vector2(1.4, 1.4)
 texture = ExtResource("2_placeholder_texture")
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=27630273]
 shape = SubResource("CircleShape2D_clone")

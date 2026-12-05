@@ -1,80 +1,77 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://c82256dg1ggw0"]
 
-[ext_resource type="Script" path="res://Scenes/Boss/EyeBoss/eye_boss.gd" id="1_eye_script"]
-[ext_resource type="Texture2D" path="res://Art/EnemyAirframe-tomato/tomatoenemy.png" id="2_placeholder_texture"]
+[ext_resource type="Script" uid="uid://d024444p32yft" path="res://Scenes/Boss/EyeBoss/eye_boss.gd" id="1_eye_script"]
+[ext_resource type="Texture2D" uid="uid://cdrsd7hitcj10" path="res://Art/EnemyAirframe-tomato/tomatoenemy.png" id="2_placeholder_texture"]
 [ext_resource type="PackedScene" path="res://Scenes/Boss/boss_health_bar.tscn" id="3_health_bar"]
-[ext_resource type="PackedScene" path="res://Scenes/Bullet/ConcreateScene/TomatoBullet.tscn" id="4_bullet"]
-[ext_resource type="Script" path="res://Public/flow/flow_phase_machine.gd" id="5_phase_machine"]
-[ext_resource type="Script" path="res://Public/flow/flow_phase.gd" id="6_phase"]
-[ext_resource type="Script" path="res://Scenes/Boss/patterns/attack/boss_bullet_sequence_pattern.gd" id="7_sequence"]
-[ext_resource type="Resource" path="res://data/danmaku_tests/1ns_a_semicircle_aimed.tres" id="8_step_a"]
-[ext_resource type="Resource" path="res://data/danmaku_tests/1ns_b_row_down.tres" id="9_step_b"]
-[ext_resource type="Script" path="res://Public/emitter/bullet_pattern_config.gd" id="10_pattern_config"]
-[ext_resource type="Script" path="res://Scenes/Boss/patterns/movement/boss_top_relocate_movement.gd" id="11_relocate"]
-[ext_resource type="Script" path="res://Scenes/Boss/patterns/movement/boss_dash_movement.gd" id="12_dash"]
-[ext_resource type="Script" path="res://Scenes/Boss/patterns/movement/boss_return_movement.gd" id="13_return"]
-[ext_resource type="Script" path="res://Scenes/Boss/patterns/attack/boss_action_sequence_pattern.gd" id="14_action_sequence"]
-[ext_resource type="Script" path="res://Scenes/Boss/patterns/attack/boss_bullet_config_pattern.gd" id="15_bullet_config"]
-[ext_resource type="Script" path="res://Scenes/Boss/patterns/dash_telegraph_2d.gd" id="16_telegraph"]
-[ext_resource type="Resource" path="res://data/danmaku_tests/1sc_a_arc_fall.tres" id="17_arc_config"]
-[ext_resource type="Script" path="res://Scenes/Boss/patterns/movement/boss_move_to_point_movement.gd" id="18_move_point"]
-[ext_resource type="Script" path="res://Scenes/Boss/EyeBoss/patterns/attack/boss_summon_clone_pattern.gd" id="19_summon_clone"]
-[ext_resource type="Script" path="res://Scenes/Boss/patterns/attack/boss_twin_aimed_shot_pattern.gd" id="20_twin_aimed"]
+[ext_resource type="PackedScene" uid="uid://bltigg1aeycc0" path="res://Scenes/Bullet/ConcreateScene/TomatoBullet.tscn" id="4_bullet"]
+[ext_resource type="Script" uid="uid://dkkmu2vg0rtih" path="res://Public/flow/flow_phase_machine.gd" id="5_phase_machine"]
+[ext_resource type="Script" uid="uid://cjkx4l6ypucxp" path="res://Public/flow/flow_phase.gd" id="6_phase"]
+[ext_resource type="Script" uid="uid://bp6beo83cg7e" path="res://Scenes/Boss/patterns/attack/boss_bullet_sequence_pattern.gd" id="7_sequence"]
+[ext_resource type="Resource" uid="uid://dlvayqif1lxjk" path="res://data/danmaku_tests/1ns_a_semicircle_aimed.tres" id="8_step_a"]
+[ext_resource type="Resource" uid="uid://cbu3qatio4871" path="res://data/danmaku_tests/1ns_b_row_down.tres" id="9_step_b"]
+[ext_resource type="Script" uid="uid://bjg1r7b7ekm80" path="res://Public/emitter/bullet_pattern_config.gd" id="10_pattern_config"]
+[ext_resource type="Script" uid="uid://cxcebeqk8gaam" path="res://Scenes/Boss/patterns/movement/boss_top_relocate_movement.gd" id="11_relocate"]
+[ext_resource type="Script" uid="uid://vucdinkmwg3d" path="res://Scenes/Boss/patterns/movement/boss_dash_movement.gd" id="12_dash"]
+[ext_resource type="Script" uid="uid://cdgv4lcd23y8b" path="res://Scenes/Boss/patterns/movement/boss_return_movement.gd" id="13_return"]
+[ext_resource type="Script" uid="uid://cs3760ia8ajxe" path="res://Scenes/Boss/patterns/attack/boss_action_sequence_pattern.gd" id="14_action_sequence"]
+[ext_resource type="Script" uid="uid://bc8oym5mcfvf5" path="res://Scenes/Boss/patterns/attack/boss_bullet_config_pattern.gd" id="15_bullet_config"]
+[ext_resource type="Script" uid="uid://djs7487f11onr" path="res://Scenes/Boss/patterns/dash_telegraph_2d.gd" id="16_telegraph"]
+[ext_resource type="Resource" uid="uid://bl4ptg7c1gyit" path="res://data/danmaku_tests/1sc_a_arc_fall.tres" id="17_arc_config"]
+[ext_resource type="Script" uid="uid://dm0lfro4n4i43" path="res://Scenes/Boss/patterns/movement/boss_move_to_point_movement.gd" id="18_move_point"]
+[ext_resource type="Script" uid="uid://dvk5d7l1s3uhb" path="res://Scenes/Boss/EyeBoss/patterns/attack/boss_summon_clone_pattern.gd" id="19_summon_clone"]
+[ext_resource type="Script" uid="uid://btemqbi73i282" path="res://Scenes/Boss/patterns/attack/boss_twin_aimed_shot_pattern.gd" id="20_twin_aimed"]
 [ext_resource type="PackedScene" path="res://Scenes/Boss/EyeBoss/eye_boss_clone.tscn" id="21_clone_scene"]
-[ext_resource type="Script" path="res://Scenes/Boss/patterns/boss_wait_pattern.gd" id="22_wait"]
-[ext_resource type="Script" path="res://Scenes/Boss/EyeBoss/patterns/attack/boss_parabolic_barrage_pattern.gd" id="23_parabolic"]
-[ext_resource type="Script" path="res://Scenes/Boss/EyeBoss/patterns/attack/boss_top_clone_rain_pattern.gd" id="24_clone_rain"]
-[ext_resource type="Script" path="res://Scenes/Boss/EyeBoss/patterns/movement/boss_frenzy_dash_pattern.gd" id="25_frenzy_dash"]
+[ext_resource type="Script" uid="uid://dk1didxhddjfn" path="res://Scenes/Boss/patterns/boss_wait_pattern.gd" id="22_wait"]
+[ext_resource type="Script" uid="uid://c2smfae57xjow" path="res://Scenes/Boss/EyeBoss/patterns/attack/boss_parabolic_barrage_pattern.gd" id="23_parabolic"]
+[ext_resource type="Script" uid="uid://dqkv7d3rktn4j" path="res://Scenes/Boss/EyeBoss/patterns/attack/boss_top_clone_rain_pattern.gd" id="24_clone_rain"]
+[ext_resource type="Script" uid="uid://caq63hpps68rl" path="res://Scenes/Boss/EyeBoss/patterns/movement/boss_frenzy_dash_pattern.gd" id="25_frenzy_dash"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_eye_boss"]
 radius = 32.0
 
-[node name="EyeBoss" type="Area2D"]
+[node name="EyeBoss" type="Area2D" unique_id=1975557993]
 collision_layer = 4
 collision_mask = 3
 script = ExtResource("1_eye_script")
+max_hp = 500
 bullet_scene = ExtResource("4_bullet")
-max_hp = 800
 
-[node name="Sprite2D" type="Sprite2D" parent="."]
+[node name="Sprite2D" type="Sprite2D" parent="." unique_id=173006414]
 scale = Vector2(2, 2)
 texture = ExtResource("2_placeholder_texture")
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=340156837]
 shape = SubResource("CircleShape2D_eye_boss")
 
-[node name="DashTelegraph" type="Node2D" parent="."]
+[node name="DashTelegraph" type="Node2D" parent="." unique_id=1146238126]
 z_index = 20
 script = ExtResource("16_telegraph")
 
-[node name="BossHealthBar" parent="." instance=ExtResource("3_health_bar")]
+[node name="BossHealthBar" parent="." unique_id=812354653 instance=ExtResource("3_health_bar")]
 
-[node name="FlowPhaseMachine" type="Node" parent="."]
+[node name="FlowPhaseMachine" type="Node" parent="." unique_id=1557924318]
 script = ExtResource("5_phase_machine")
 phase_paths = Array[NodePath]([NodePath("../Phases/Phase1"), NodePath("../Phases/Phase2"), NodePath("../Phases/Phase3"), NodePath("../Phases/Phase4"), NodePath("../Phases/Phase5")])
 
-[node name="Phases" type="Node" parent="."]
+[node name="Phases" type="Node" parent="." unique_id=416705807]
 
-[node name="Phase1" type="Node" parent="Phases"]
+[node name="Phase1" type="Node" parent="Phases" unique_id=39072136]
 script = ExtResource("6_phase")
-phase_id = 1
 phase_name = "1NS"
 pattern_paths = Array[NodePath]([NodePath("Patterns/AttackSequence")])
 hp_ratio_below = 0.8
 transition_keys = Array[String](["hp_threshold"])
 transition_target_phase_ids = Array[int]([2])
 
-[node name="Patterns" type="Node" parent="Phases/Phase1"]
+[node name="Patterns" type="Node" parent="Phases/Phase1" unique_id=923129216]
 
-[node name="AttackSequence" type="Node" parent="Phases/Phase1/Patterns"]
+[node name="AttackSequence" type="Node" parent="Phases/Phase1/Patterns" unique_id=353546112]
 script = ExtResource("7_sequence")
-pattern_name = "1NS Loop"
 steps = Array[ExtResource("10_pattern_config")]([ExtResource("8_step_a"), ExtResource("9_step_b")])
 initial_delay = 1.2
-step_interval = 2.0
-pattern_lifetime = 5.0
+pattern_name = "1NS Loop"
 
-[node name="Phase2" type="Node" parent="Phases"]
+[node name="Phase2" type="Node" parent="Phases" unique_id=541257350]
 script = ExtResource("6_phase")
 phase_id = 2
 phase_name = "1SC"
@@ -83,32 +80,32 @@ hp_ratio_below = 0.6
 transition_keys = Array[String](["hp_threshold"])
 transition_target_phase_ids = Array[int]([3])
 
-[node name="Patterns" type="Node" parent="Phases/Phase2"]
+[node name="Patterns" type="Node" parent="Phases/Phase2" unique_id=1528500356]
 
-[node name="ActionSequence" type="Node" parent="Phases/Phase2/Patterns"]
+[node name="ActionSequence" type="Node" parent="Phases/Phase2/Patterns" unique_id=289738770]
 script = ExtResource("14_action_sequence")
-pattern_name = "1SC Loop"
 entry_steps = Array[NodePath]([NodePath("Relocate")])
 loop_steps = Array[NodePath]([NodePath("ArcStep"), NodePath("DashStep"), NodePath("ReturnStep")])
+pattern_name = "1SC Loop"
 
-[node name="Relocate" type="Node" parent="Phases/Phase2/Patterns/ActionSequence"]
+[node name="Relocate" type="Node" parent="Phases/Phase2/Patterns/ActionSequence" unique_id=1288501598]
 script = ExtResource("11_relocate")
 pattern_name = "1SC Entry Relocate"
 
-[node name="ArcStep" type="Node" parent="Phases/Phase2/Patterns/ActionSequence"]
+[node name="ArcStep" type="Node" parent="Phases/Phase2/Patterns/ActionSequence" unique_id=847806933]
 script = ExtResource("15_bullet_config")
-pattern_name = "1SC-A Arc"
 config = ExtResource("17_arc_config")
+pattern_name = "1SC-A Arc"
 
-[node name="DashStep" type="Node" parent="Phases/Phase2/Patterns/ActionSequence"]
+[node name="DashStep" type="Node" parent="Phases/Phase2/Patterns/ActionSequence" unique_id=141273470]
 script = ExtResource("12_dash")
 pattern_name = "1SC-B Dash"
 
-[node name="ReturnStep" type="Node" parent="Phases/Phase2/Patterns/ActionSequence"]
+[node name="ReturnStep" type="Node" parent="Phases/Phase2/Patterns/ActionSequence" unique_id=1329592718]
 script = ExtResource("13_return")
 pattern_name = "1SC-C Return"
 
-[node name="Phase3" type="Node" parent="Phases"]
+[node name="Phase3" type="Node" parent="Phases" unique_id=1527720097]
 script = ExtResource("6_phase")
 phase_id = 3
 phase_name = "2NS"
@@ -117,34 +114,33 @@ hp_ratio_below = 0.4
 transition_keys = Array[String](["hp_threshold"])
 transition_target_phase_ids = Array[int]([4])
 
-[node name="Patterns" type="Node" parent="Phases/Phase3"]
+[node name="Patterns" type="Node" parent="Phases/Phase3" unique_id=2058902399]
 
-[node name="ActionSequence" type="Node" parent="Phases/Phase3/Patterns"]
+[node name="ActionSequence" type="Node" parent="Phases/Phase3/Patterns" unique_id=453948143]
 script = ExtResource("14_action_sequence")
-pattern_name = "2NS Loop"
 entry_steps = Array[NodePath]([NodePath("MoveToLeft"), NodePath("SummonClone")])
 loop_steps = Array[NodePath]([NodePath("FirePair"), NodePath("Wait")])
+pattern_name = "2NS Loop"
 
-[node name="MoveToLeft" type="Node" parent="Phases/Phase3/Patterns/ActionSequence"]
+[node name="MoveToLeft" type="Node" parent="Phases/Phase3/Patterns/ActionSequence" unique_id=433588879]
 script = ExtResource("18_move_point")
 pattern_name = "2NS Move To Upper Left"
-target_position = Vector2(180, 150)
 
-[node name="SummonClone" type="Node" parent="Phases/Phase3/Patterns/ActionSequence"]
+[node name="SummonClone" type="Node" parent="Phases/Phase3/Patterns/ActionSequence" unique_id=358460311]
 script = ExtResource("19_summon_clone")
-pattern_name = "2NS Summon Clone"
 clone_scene = ExtResource("21_clone_scene")
+pattern_name = "2NS Summon Clone"
 
-[node name="FirePair" type="Node" parent="Phases/Phase3/Patterns/ActionSequence"]
+[node name="FirePair" type="Node" parent="Phases/Phase3/Patterns/ActionSequence" unique_id=2129383108]
 script = ExtResource("20_twin_aimed")
 pattern_name = "2NS Twin Aimed Volley"
 
-[node name="Wait" type="Node" parent="Phases/Phase3/Patterns/ActionSequence"]
+[node name="Wait" type="Node" parent="Phases/Phase3/Patterns/ActionSequence" unique_id=342037428]
 script = ExtResource("22_wait")
 duration = 1.5
 pattern_name = "2NS Fire Interval"
 
-[node name="Phase4" type="Node" parent="Phases"]
+[node name="Phase4" type="Node" parent="Phases" unique_id=890561168]
 script = ExtResource("6_phase")
 phase_id = 4
 phase_name = "2SC"
@@ -153,37 +149,36 @@ hp_ratio_below = 0.2
 transition_keys = Array[String](["hp_threshold"])
 transition_target_phase_ids = Array[int]([5])
 
-[node name="Patterns" type="Node" parent="Phases/Phase4"]
+[node name="Patterns" type="Node" parent="Phases/Phase4" unique_id=853313051]
 
-[node name="EntrySequence" type="Node" parent="Phases/Phase4/Patterns"]
+[node name="EntrySequence" type="Node" parent="Phases/Phase4/Patterns" unique_id=1131434248]
 script = ExtResource("14_action_sequence")
-pattern_name = "2SC Entry"
 entry_steps = Array[NodePath]([NodePath("MoveToCenter")])
+pattern_name = "2SC Entry"
 
-[node name="MoveToCenter" type="Node" parent="Phases/Phase4/Patterns/EntrySequence"]
+[node name="MoveToCenter" type="Node" parent="Phases/Phase4/Patterns/EntrySequence" unique_id=1371154483]
 script = ExtResource("18_move_point")
-pattern_name = "2SC Move To Center Top"
 target_position = Vector2(320, 140)
+pattern_name = "2SC Move To Center Top"
 
-[node name="ParabolicBarrage" type="Node" parent="Phases/Phase4/Patterns"]
+[node name="ParabolicBarrage" type="Node" parent="Phases/Phase4/Patterns" unique_id=1471052805]
 script = ExtResource("23_parabolic")
-pattern_name = "2SC Parabolic Barrage"
-initial_delay = 0.9
 clone_scene = ExtResource("21_clone_scene")
+pattern_name = "2SC Parabolic Barrage"
 
-[node name="Phase5" type="Node" parent="Phases"]
+[node name="Phase5" type="Node" parent="Phases" unique_id=2031590967]
 script = ExtResource("6_phase")
 phase_id = 5
 phase_name = "3SC"
 pattern_paths = Array[NodePath]([NodePath("Patterns/CloneRain"), NodePath("Patterns/FrenzyDash")])
 
-[node name="Patterns" type="Node" parent="Phases/Phase5"]
+[node name="Patterns" type="Node" parent="Phases/Phase5" unique_id=61538082]
 
-[node name="CloneRain" type="Node" parent="Phases/Phase5/Patterns"]
+[node name="CloneRain" type="Node" parent="Phases/Phase5/Patterns" unique_id=1703023403]
 script = ExtResource("24_clone_rain")
-pattern_name = "3SC Clone Rain"
 clone_scene = ExtResource("21_clone_scene")
+pattern_name = "3SC Clone Rain"
 
-[node name="FrenzyDash" type="Node" parent="Phases/Phase5/Patterns"]
+[node name="FrenzyDash" type="Node" parent="Phases/Phase5/Patterns" unique_id=458099364]
 script = ExtResource("25_frenzy_dash")
 pattern_name = "3SC Frenzy Dash"
