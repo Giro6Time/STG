@@ -45,8 +45,7 @@ func delay_shooting(delta: float) -> bool:
 			bullet_scene,
 			shot_point.global_position,
 			{
-				"velocity": Vector2.DOWN,
-				"speed": bullet_speed,
+				"direction": Vector2.DOWN,
 				"damage": 1,
 				"collision_layer": CollisionLayers.ENEMY_BULLET,
 				"collision_mask": CollisionLayers.PLAYER

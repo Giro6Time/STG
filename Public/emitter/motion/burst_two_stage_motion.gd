@@ -16,12 +16,11 @@ var _speed: float = 0.0
 var _acceleration: float = 0.0
 
 func setup(_bullet: BulletBase, init_data: Dictionary = {}) -> void:
-	_velocity = init_data.get("velocity", Vector2.DOWN)
+	_velocity = init_data.get("direction", Vector2.DOWN)
 	_in_burst = true
 	_burst_elapsed = 0.0
-	var launch_speed: float = float(init_data.get("speed", 0.0))
-	_burst_speed_actual = burst_speed if burst_speed > 0.0 else launch_speed
-	_cruise_speed_actual = cruise_speed if cruise_speed > 0.0 else launch_speed
+	_burst_speed_actual = burst_speed
+	_cruise_speed_actual = cruise_speed
 	if _burst_speed_actual <= 0.0:
 		_burst_speed_actual = 300.0
 	if _cruise_speed_actual <= 0.0:

@@ -15,7 +15,7 @@ var _launched: bool = false
 
 
 func setup(_bullet: BulletBase, init_data: Dictionary = {}) -> void:
-	_velocity = init_data.get("velocity", Vector2.DOWN)
+	_velocity = init_data.get("direction", Vector2.DOWN)
 	_elapsed = 0.0
 	_speed = speed
 	_launched = false

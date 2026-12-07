@@ -85,9 +85,7 @@ func spawn_bullet(
 		spawn_direction = fallback_direction
 
 	var init_data: Dictionary = base_init_data.duplicate()
-	init_data["velocity"] = spawn_direction.normalized()
-	init_data["speed"] = bullet_speed
-	init_data["acceleration"] = acceleration
+	init_data["direction"] = spawn_direction.normalized()
 	init_data["damage"] = damage
 	init_data["lifetime"] = bullet_lifetime
 

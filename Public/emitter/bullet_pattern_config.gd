@@ -33,7 +33,6 @@ func build(owner_node: Node2D) -> BossBulletPattern:
 	# 构造发射规则与执行器
 	var spawn_rule := BulletSpawnRule.new()
 	spawn_rule.direction_mode = direction_mode
-	spawn_rule.bullet_speed = _get_bullet_speed()
 	spawn_rule.damage = _get_damage()
 	spawn_rule.bullet_lifetime = _get_lifetime()
 	if bullet != null:
@@ -84,12 +83,6 @@ func _resolve_origin(owner_node: Node2D) -> Vector2:
 			if owner_node != null:
 				return owner_node.global_position + origin_offset
 			return origin_offset
-
-
-func _get_bullet_speed() -> float:
-	if bullet != null and bullet.motion is LinearMotion:
-		return (bullet.motion as LinearMotion).speed
-	return 90.0
 
 
 func _get_damage() -> int:

@@ -160,8 +160,7 @@ func _spawn_bullet() -> void:
 		bullet_scene,
 		shot_point.global_position,
 		{
-			"velocity": Vector2.UP,
-			"speed": 900.0,
+			"direction": Vector2.UP,
 			"damage": 1,
 			"collision_layer": CollisionLayers.PLAYER_BULLET,
 			"collision_mask": CollisionLayers.ENEMY

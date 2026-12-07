@@ -110,7 +110,9 @@ func _spawn_bullet(boss: Boss, spawn_position: Vector2, initial_velocity: Vector
 	if speed <= 0.001:
 		return
 
-	_spawn_rule.bullet_speed = speed
+	# 每发仍使用原来算出的初速度大小：写入共享 Motion，BulletBase.setup 会 duplicate() 逐弹隔离。
+	_gravity_motion.speed_min = speed
+	_gravity_motion.speed_max = speed
 	_spawn_rule.damage = damage
 	_spawn_rule.bullet_lifetime = bullet_lifetime
 	_spawn_rule.spawn_bullet(
