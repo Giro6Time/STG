@@ -24,8 +24,6 @@ extends BossAttackPattern
 @export var damage: int = 1
 ## Boss 自转速度（度/秒）。
 @export var spin_speed_degrees: float = 480.0
-## 自转视觉节点相对 Boss 的路径。
-@export var visual_path: NodePath = NodePath("Sprite2D")
 ## 用分身替代子弹的概率。
 @export var clone_chance: float = 0.06
 @export var clone_scene: PackedScene
@@ -36,7 +34,8 @@ extends BossAttackPattern
 var _timer: float = 0.0
 var _spawn_rule: BulletSpawnRule = BulletSpawnRule.new()
 var _gravity_motion: GravityMotion = GravityMotion.new()
-var _spin_target: Node2D = null
+var _boss: Boss = null
+var _initial_sprite_rotation_degrees: float = 0.0
 var _clones: Array[EyeBossClone] = []
 
 
@@ -48,11 +47,8 @@ func start_pattern(pattern_owner: Node) -> void:
 	_gravity_motion.gravity = gravity
 	_spawn_rule.motion = _gravity_motion
 
-	var boss: Boss = get_owner_as_boss()
-	if boss != null:
-		_spin_target = boss.get_node_or_null(visual_path) as Node2D
-		if _spin_target == null:
-			push_warning("%s: 缺少自转视觉节点 %s（Boss 不会自转）" % [get_pattern_label(), visual_path])
+	_boss = get_owner_as_boss()
+	_initial_sprite_rotation_degrees = _boss.sprite_rotation_degrees if _boss != null else 0.0
 
 
 func update_pattern(runtime_data: FlowPhaseRuntimeData) -> void:
@@ -71,16 +67,16 @@ func update_pattern(runtime_data: FlowPhaseRuntimeData) -> void:
 
 func stop_pattern() -> void:
 	_kill_clones()
-	if _spin_target != null and is_instance_valid(_spin_target):
-		_spin_target.rotation = 0.0
+	if _boss != null and is_instance_valid(_boss):
+		_boss.sprite_rotation_degrees = _initial_sprite_rotation_degrees
 	super.stop_pattern()
 
 
 # Boss 自转：只转 Sprite2D，不影响碰撞与子节点。
 func _update_spin(delta: float) -> void:
-	if _spin_target == null or not is_instance_valid(_spin_target):
+	if _boss == null or not is_instance_valid(_boss):
 		return
-	_spin_target.rotation += deg_to_rad(spin_speed_degrees) * delta
+	_boss.sprite_rotation_degrees += spin_speed_degrees * delta
 
 
 # 一轮齐射：一次发射 3~4 颗，每颗独立随机位置与初速度。

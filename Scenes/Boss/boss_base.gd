@@ -13,6 +13,19 @@ signal entrance_finished
 @export var contact_damage: int = 1
 @export var bullet_scene: PackedScene
 
+## Boss 主视觉节点路径；旋转接口只作用于这个节点。
+@export var sprite_path: NodePath = NodePath("Sprite2D")
+## Boss 的逻辑朝向（度，0 = 朝右，+90 = 朝下）。
+@export var sprite_rotation_degrees: float = 0.0:
+	set(value):
+		sprite_rotation_degrees = value
+		_apply_sprite_rotation()
+## 贴图原生朝向修正（度）。逻辑 0 度 = 朝右；素材原生朝下时填 -90。
+@export var sprite_rotation_offset_degrees: float = 0.0:
+	set(value):
+		sprite_rotation_offset_degrees = value
+		_apply_sprite_rotation()
+
 ## 本场战斗可召唤的敌人场景；由 LevelManager 依据 BossSegment 注入，本次只提供能力借口，不设时机。
 @export var summonable_enemy_scenes: Array[PackedScene] = []
 
@@ -23,6 +36,8 @@ var hp: int = 0
 var current_phase: int = 0
 var active_phase: FlowPhase
 
+var _sprite: Node2D = null
+
 
 # 初始化 Boss 血量、调试绘制、碰撞事件和阶段流程。
 func _ready() -> void:
@@ -32,6 +47,12 @@ func _ready() -> void:
 	hp = max_hp
 	body_entered.connect(_on_body_entered)
 
+	_sprite = get_node_or_null(sprite_path) as Node2D
+	if _sprite == null:
+		push_warning("Boss %s: 缺少视觉节点 %s，sprite_rotation_degrees 不会生效" % [name, sprite_path])
+	else:
+		_apply_sprite_rotation()
+
 	# 血条是 Boss 自带显示组件；缺失时不影响 Boss 本体逻辑。
 	if health_bar != null:
 		health_bar.setup(max_hp)
@@ -40,6 +61,20 @@ func _ready() -> void:
 	_connect_phase_machine()
 	hp_changed.emit(hp, max_hp)
 	phase_machine.setup(self)
+
+
+# 把逻辑朝向与贴图原生朝向修正合并后写入实际视觉节点。
+# 运行时 Sprite2D.rotation 由本方法接管；编辑器里手动旋转 Sprite2D 会在 _ready 被覆盖。
+func _apply_sprite_rotation() -> void:
+	if _sprite == null or not is_instance_valid(_sprite):
+		return
+
+	_sprite.rotation = deg_to_rad(sprite_rotation_degrees + sprite_rotation_offset_degrees)
+
+
+# 返回 Boss 的主视觉节点；供子类做贴图切换等视觉操作。
+func get_sprite() -> Node2D:
+	return _sprite
 
 
 # 处理 Boss 受到伤害后的血量变化、UI 更新和死亡判定。
