@@ -10,8 +10,8 @@
 
 [sub_resource type="Resource" id="motion"]
 script = ExtResource("5")
-burst_speed = 400.0
-cruise_speed = 120.0
+first_speed = 400.0
+second_speed = 120.0
 
 [sub_resource type="Resource" id="bullet"]
 script = ExtResource("6")
