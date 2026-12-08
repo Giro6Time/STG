@@ -26,6 +26,7 @@
 [ext_resource type="Script" uid="uid://dqkv7d3rktn4j" path="res://Scenes/Boss/EyeBoss/patterns/attack/boss_top_clone_rain_pattern.gd" id="24_clone_rain"]
 [ext_resource type="Script" uid="uid://caq63hpps68rl" path="res://Scenes/Boss/EyeBoss/patterns/movement/boss_frenzy_dash_pattern.gd" id="25_frenzy_dash"]
 [ext_resource type="Texture2D" uid="uid://duingsjju8qv0" path="res://Art/EyeBoss/eye_boss_phase2.png" id="26_phase2_texture"]
+[ext_resource type="Resource" path="res://data/danmaku_tests/2ns_twin_aimed.tres" id="27_2ns_twin"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_eye_boss"]
 radius = 32.0
@@ -137,7 +138,8 @@ clone_scene = ExtResource("21_clone_scene")
 pattern_name = "2NS Summon Clone"
 
 [node name="FirePair" type="Node" parent="Phases/Phase3/Patterns/ActionSequence" unique_id=2129383108]
-script = ExtResource("20_twin_aimed")
+script = ExtResource("15_bullet_config")
+config = ExtResource("27_2ns_twin")
 pattern_name = "2NS Twin Aimed Volley"
 
 [node name="Wait" type="Node" parent="Phases/Phase3/Patterns/ActionSequence" unique_id=342037428]
