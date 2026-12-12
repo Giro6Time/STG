@@ -23,6 +23,18 @@ func _ready() -> void:
 	body_entered.connect(_on_body_entered)
 
 
+# 子类钩子：每次 setup 完成后调用。
+# 用于复位被对象池复用后残留的表现状态（动画帧、粒子、拖尾等）。
+func _on_spawned() -> void:
+	pass
+
+
+# 子类钩子：每次回收进池前调用。
+# 用于暂停动画、清理拖尾等，避免池中隐形空转。
+func _on_despawned() -> void:
+	pass
+
+
 func setup(owner_layer: BulletLayer, spawn_position: Vector2, init_data: Dictionary = {}) -> void:
 	_owner_layer = owner_layer
 	global_position = spawn_position
@@ -44,6 +56,7 @@ func setup(owner_layer: BulletLayer, spawn_position: Vector2, init_data: Diction
 	set_physics_process(true)
 	monitoring = true
 	monitorable = true
+	_on_spawned()
 
 
 func recycle() -> void:
@@ -51,6 +64,7 @@ func recycle() -> void:
 		return
 	_active = false
 	has_grazed = false
+	_on_despawned()
 	visible = false
 	set_process(false)
 	set_physics_process(false)

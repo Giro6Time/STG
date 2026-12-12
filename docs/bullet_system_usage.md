@@ -96,6 +96,10 @@ res://Scenes/Bullet/Test/danmaku_test.tscn
 
 子弹本体 `BulletBase`（`res://Scenes/Bullet/BulletBase/bullet_base.gd`）只做生命周期（生成/回收/碰撞/擦弹），运动学完全委托给 `BulletMotion`。
 
+具体子弹可覆盖 `_on_spawned()` / `_on_despawned()` 生命周期钩子，复位对象池复用后残留的表现状态（动画帧、粒子、拖尾等）。已实现示例：`TomatoBullet` 在这两个钩子里 `stop()` / `play()` 其 `AnimatedSprite2D`，保证每次生成都从第 0 帧开始，且池中不再隐形空转。注意 `play()` 传入同名动画不会重置帧，复位必须先 `stop()`。
+
+发射方未显式注入 `motion` 时，`TomatoBullet` 会兜底注入 `LinearMotion`（默认 200 px/s，方向取 `init_data["direction"]`，缺省向下），与 `PlayerBullet` 一致。若需瞄准玩家或变速，仍由发射方通过 `init_data["motion"]` / `init_data["speed"]` 覆盖。
+
 ## 发射规则与执行器
 
 位置：`res://Public/emitter/`

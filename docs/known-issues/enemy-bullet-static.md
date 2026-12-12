@@ -1,6 +1,6 @@
 # 敌人子弹静止（Enemy.delay_shooting 未注入 motion）
 
-- **状态**：暂缓（deferred，当前玩法未触发）
+- **状态**：已修复（2026-12-10，见文末「修复记录」）
 - **发现日期**：2026-12-03
 - **影响范围**：所有使用 `Enemy`（`Scenes/Enemy/enemy_base.gd`）自动射击的敌人
 
@@ -8,7 +8,7 @@
 
 - `Scenes/Enemy/enemy_base.gd`（`delay_shooting()`）
 - `Scenes/Enemy/enemy_base.tscn`（`shot_cd = 1.5`，子弹为 `TomatoBullet`）
-- `Scenes/Bullet/ConcreateScene/TomatoBullet.tscn`（纯 `bullet_base.gd`，无默认 motion）
+- `Scenes/Bullet/ConcreateScene/TomatoBullet.tscn`（无默认 motion；现由 `tomato_bullet.gd` 兜底注入）
 - `Scenes/BulletLayer/bullet_layer.gd`（`spawn_bullet`）
 - `Scenes/Bullet/BulletBase/bullet_base.gd`（`setup()` / `_process()`）
 
@@ -51,3 +51,12 @@ if motion != null:
 
 - 构造最小敌人场景，运行 2 秒以上，断言子弹 `global_position` 随时间移动。
 - 或复用 `level_flow_smoke_test`，额外检查敌人子弹的位移。
+
+## 修复记录（2026-12-10）
+
+采用「修复方向 1」，且不改发射方：`tomato_bullet.gd` 覆盖 `setup()`，当 `init_data` 未提供 `motion` 时注入 `LinearMotion`（默认速度 200，方向取 `init_data["direction"]`，缺省 `Vector2.DOWN`），与 `PlayerBullet` 的兜底策略一致。发射方仍可用 `init_data["motion"]` 显式覆盖；`Enemy.bullet_speed` 仍是未被读取的死字段，未纳入本次修复。
+
+验证：
+
+- 新增 headless 冒烟测试 `Scenes/Bullet/Test/bullet_default_motion_test.tscn`：断言只传 `direction` 时子弹沿该方向直线移动。
+- `Scenes/Player/Test/gameover_reload_integration_test.tscn` 由持续硬超时转为通过（子弹成功命中玩家并触发 GameOver 重载）。

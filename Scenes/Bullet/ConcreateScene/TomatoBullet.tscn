@@ -1,7 +1,7 @@
 [gd_scene format=3 uid="uid://bltigg1aeycc0"]
 
 [ext_resource type="Texture2D" uid="uid://c611yib88jih8" path="res://Art/EnemyAirframe-tomato/tomatobullet2-Sheet.png" id="1_2mrdq"]
-[ext_resource type="Script" uid="uid://brdq40aqipgy8" path="res://Scenes/Bullet/BulletBase/bullet_base.gd" id="2_05gia"]
+[ext_resource type="Script" uid="uid://b0sa83wnn0his" path="res://Scenes/Bullet/ConcreateScene/tomato_bullet.gd" id="2_05gia"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_05gia"]
 
@@ -66,4 +66,3 @@ shape = SubResource("CircleShape2D_05gia")
 texture_filter = 1
 sprite_frames = SubResource("SpriteFrames_e58uu")
 autoplay = "default"
-frame_progress = 0.16828525
