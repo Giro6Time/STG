@@ -2,11 +2,11 @@
 
 [ext_resource type="PackedScene" uid="uid://c3kxnumqg5td3" path="res://Scenes/Player/player.tscn" id="1_1r6ip"]
 [ext_resource type="PackedScene" uid="uid://lnx3cwxjmco7" path="res://Scenes/BulletLayer/bullet_layer.tscn" id="2_lixft"]
-[ext_resource type="PackedScene" path="res://Scenes/Debug/debug_overlay.tscn" id="4_debug"]
-[ext_resource type="PackedScene" path="res://Scenes/Debug/debug_draw_layer.tscn" id="5_debug_draw"]
-[ext_resource type="PackedScene" path="res://Scenes/Message/message_layer.tscn" id="6_message_layer"]
-[ext_resource type="Script" path="res://Scenes/Main/level_manager.gd" id="7_level_manager"]
-[ext_resource type="Resource" path="res://data/levels/level_eyeboss_test.tres" id="8_eye_level"]
+[ext_resource type="PackedScene" uid="uid://8834w3elq7dt" path="res://Scenes/Debug/debug_overlay.tscn" id="4_debug"]
+[ext_resource type="PackedScene" uid="uid://crmdexevnmv0e" path="res://Scenes/Debug/debug_draw_layer.tscn" id="5_debug_draw"]
+[ext_resource type="PackedScene" uid="uid://db7aeo3d78p70" path="res://Scenes/Message/message_layer.tscn" id="6_message_layer"]
+[ext_resource type="Script" uid="uid://bh1ru8gumlwbf" path="res://Scenes/Main/level_manager.gd" id="7_level_manager"]
+[ext_resource type="Resource" uid="uid://cirs3skkc0jkf" path="res://data/levels/level_eyeboss_test.tres" id="8_eye_level"]
 
 [node name="Main" type="Node2D" unique_id=887430896]
 script = ExtResource("7_level_manager")

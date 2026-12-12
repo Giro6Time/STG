@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" uid="uid://d024444p32yft" path="res://Scenes/Boss/EyeBoss/eye_boss.gd" id="1_eye_script"]
 [ext_resource type="Texture2D" uid="uid://cbug1livkso1p" path="res://Art/EyeBoss/eye_boss_phase1.png" id="2_phase1_texture"]
-[ext_resource type="PackedScene" path="res://Scenes/Boss/boss_health_bar.tscn" id="3_health_bar"]
+[ext_resource type="PackedScene" uid="uid://dhxb60f8moe77" path="res://Scenes/Boss/boss_health_bar.tscn" id="3_health_bar"]
 [ext_resource type="PackedScene" uid="uid://bltigg1aeycc0" path="res://Scenes/Bullet/ConcreateScene/TomatoBullet.tscn" id="4_bullet"]
 [ext_resource type="Script" uid="uid://dkkmu2vg0rtih" path="res://Public/flow/flow_phase_machine.gd" id="5_phase_machine"]
 [ext_resource type="Script" uid="uid://cjkx4l6ypucxp" path="res://Public/flow/flow_phase.gd" id="6_phase"]
@@ -19,14 +19,13 @@
 [ext_resource type="Resource" uid="uid://bl4ptg7c1gyit" path="res://data/danmaku_tests/1sc_a_arc_fall.tres" id="17_arc_config"]
 [ext_resource type="Script" uid="uid://dm0lfro4n4i43" path="res://Scenes/Boss/patterns/movement/boss_move_to_point_movement.gd" id="18_move_point"]
 [ext_resource type="Script" uid="uid://dvk5d7l1s3uhb" path="res://Scenes/Boss/EyeBoss/patterns/attack/boss_summon_clone_pattern.gd" id="19_summon_clone"]
-[ext_resource type="Script" uid="uid://btemqbi73i282" path="res://Scenes/Boss/patterns/attack/boss_twin_aimed_shot_pattern.gd" id="20_twin_aimed"]
 [ext_resource type="PackedScene" uid="uid://d0asd6e7vbmid" path="res://Scenes/Boss/EyeBoss/eye_boss_clone.tscn" id="21_clone_scene"]
 [ext_resource type="Script" uid="uid://dk1didxhddjfn" path="res://Scenes/Boss/patterns/boss_wait_pattern.gd" id="22_wait"]
 [ext_resource type="Script" uid="uid://c2smfae57xjow" path="res://Scenes/Boss/EyeBoss/patterns/attack/boss_parabolic_barrage_pattern.gd" id="23_parabolic"]
 [ext_resource type="Script" uid="uid://dqkv7d3rktn4j" path="res://Scenes/Boss/EyeBoss/patterns/attack/boss_top_clone_rain_pattern.gd" id="24_clone_rain"]
 [ext_resource type="Script" uid="uid://caq63hpps68rl" path="res://Scenes/Boss/EyeBoss/patterns/movement/boss_frenzy_dash_pattern.gd" id="25_frenzy_dash"]
 [ext_resource type="Texture2D" uid="uid://duingsjju8qv0" path="res://Art/EyeBoss/eye_boss_phase2.png" id="26_phase2_texture"]
-[ext_resource type="Resource" path="res://data/danmaku_tests/2ns_twin_aimed.tres" id="27_2ns_twin"]
+[ext_resource type="Resource" uid="uid://dodkabhxmasn6" path="res://data/danmaku_tests/2ns_twin_aimed.tres" id="27_2ns_twin"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_eye_boss"]
 radius = 32.0
@@ -45,6 +44,7 @@ sprite_rotation_offset_degrees = -90.0
 [node name="Sprite2D" type="Sprite2D" parent="." unique_id=173006414]
 texture_filter = 1
 texture = ExtResource("2_phase1_texture")
+offset = Vector2(0, -17.34)
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=340156837]
 shape = SubResource("CircleShape2D_eye_boss")

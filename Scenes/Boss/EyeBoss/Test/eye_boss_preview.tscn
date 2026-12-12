@@ -1,48 +1,48 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://cga6nb0xan1t2"]
 
-[ext_resource type="PackedScene" path="res://Scenes/BulletLayer/bullet_layer.tscn" id="1_bullet_layer"]
-[ext_resource type="PackedScene" path="res://Scenes/Boss/EyeBoss/eye_boss.tscn" id="2_eye_boss"]
-[ext_resource type="Script" path="res://Scenes/Boss/EyeBoss/Test/mock_player_mover.gd" id="3_mock_player"]
-[ext_resource type="Script" path="res://Scenes/Boss/EyeBoss/Test/boss_phase_switch_panel.gd" id="4_phase_panel"]
+[ext_resource type="PackedScene" uid="uid://lnx3cwxjmco7" path="res://Scenes/BulletLayer/bullet_layer.tscn" id="1_bullet_layer"]
+[ext_resource type="PackedScene" uid="uid://c82256dg1ggw0" path="res://Scenes/Boss/EyeBoss/eye_boss.tscn" id="2_eye_boss"]
+[ext_resource type="Script" uid="uid://bigj60j7400i8" path="res://Scenes/Boss/EyeBoss/Test/mock_player_mover.gd" id="3_mock_player"]
+[ext_resource type="Script" uid="uid://bwn8poodir4gg" path="res://Scenes/Boss/EyeBoss/Test/boss_phase_switch_panel.gd" id="4_phase_panel"]
 
-[node name="EyeBossPreview" type="Node2D"]
+[node name="EyeBossPreview" type="Node2D" unique_id=970159736]
 
-[node name="BulletLayer" parent="." instance=ExtResource("1_bullet_layer")]
+[node name="BulletLayer" parent="." unique_id=603027989 instance=ExtResource("1_bullet_layer")]
 
-[node name="MockPlayer" type="Node2D" parent="."]
+[node name="MockPlayer" type="Node2D" parent="." unique_id=892425616]
 position = Vector2(200, 600)
 script = ExtResource("3_mock_player")
 
-[node name="EyeBoss" parent="." instance=ExtResource("2_eye_boss")]
+[node name="EyeBoss" parent="." unique_id=2066453223 instance=ExtResource("2_eye_boss")]
 position = Vector2(320, 120)
 
-[node name="PhaseSwitchPanel" type="CanvasLayer" parent="."]
+[node name="PhaseSwitchPanel" type="CanvasLayer" parent="." unique_id=1628928347]
 script = ExtResource("4_phase_panel")
 
-[node name="Panel" type="PanelContainer" parent="PhaseSwitchPanel"]
+[node name="Panel" type="PanelContainer" parent="PhaseSwitchPanel" unique_id=535678241]
 offset_left = 8.0
 offset_top = 68.0
 offset_right = 268.0
 offset_bottom = 250.0
 
-[node name="Margin" type="MarginContainer" parent="PhaseSwitchPanel/Panel"]
+[node name="Margin" type="MarginContainer" parent="PhaseSwitchPanel/Panel" unique_id=243991153]
 layout_mode = 2
 theme_override_constants/margin_left = 10
 theme_override_constants/margin_top = 8
 theme_override_constants/margin_right = 10
 theme_override_constants/margin_bottom = 8
 
-[node name="VBox" type="VBoxContainer" parent="PhaseSwitchPanel/Panel/Margin"]
+[node name="VBox" type="VBoxContainer" parent="PhaseSwitchPanel/Panel/Margin" unique_id=1128193313]
 layout_mode = 2
 theme_override_constants/separation = 6
 
-[node name="Title" type="Label" parent="PhaseSwitchPanel/Panel/Margin/VBox"]
+[node name="Title" type="Label" parent="PhaseSwitchPanel/Panel/Margin/VBox" unique_id=1470433615]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.973, 0.957, 0.91, 1)
 theme_override_font_sizes/font_size = 16
 text = "EyeBoss 阶段测试"
 
-[node name="StatusLabel" type="Label" parent="PhaseSwitchPanel/Panel/Margin/VBox"]
+[node name="StatusLabel" type="Label" parent="PhaseSwitchPanel/Panel/Margin/VBox" unique_id=152718188]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 40)
 layout_mode = 2
@@ -50,43 +50,43 @@ theme_override_colors/font_color = Color(0.72, 0.8, 0.82, 1)
 theme_override_font_sizes/font_size = 13
 text = "状态"
 
-[node name="ButtonGrid" type="GridContainer" parent="PhaseSwitchPanel/Panel/Margin/VBox"]
+[node name="ButtonGrid" type="GridContainer" parent="PhaseSwitchPanel/Panel/Margin/VBox" unique_id=204736953]
 layout_mode = 2
 theme_override_constants/h_separation = 6
 theme_override_constants/v_separation = 6
 columns = 3
 
-[node name="Phase1Button" type="Button" parent="PhaseSwitchPanel/Panel/Margin/VBox/ButtonGrid"]
+[node name="Phase1Button" type="Button" parent="PhaseSwitchPanel/Panel/Margin/VBox/ButtonGrid" unique_id=886083830]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(76, 32)
 layout_mode = 2
 text = "1NS"
 
-[node name="Phase2Button" type="Button" parent="PhaseSwitchPanel/Panel/Margin/VBox/ButtonGrid"]
+[node name="Phase2Button" type="Button" parent="PhaseSwitchPanel/Panel/Margin/VBox/ButtonGrid" unique_id=829241913]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(76, 32)
 layout_mode = 2
 text = "1SC"
 
-[node name="Phase3Button" type="Button" parent="PhaseSwitchPanel/Panel/Margin/VBox/ButtonGrid"]
+[node name="Phase3Button" type="Button" parent="PhaseSwitchPanel/Panel/Margin/VBox/ButtonGrid" unique_id=578052331]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(76, 32)
 layout_mode = 2
 text = "2NS"
 
-[node name="Phase4Button" type="Button" parent="PhaseSwitchPanel/Panel/Margin/VBox/ButtonGrid"]
+[node name="Phase4Button" type="Button" parent="PhaseSwitchPanel/Panel/Margin/VBox/ButtonGrid" unique_id=1637355479]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(76, 32)
 layout_mode = 2
 text = "2SC"
 
-[node name="Phase5Button" type="Button" parent="PhaseSwitchPanel/Panel/Margin/VBox/ButtonGrid"]
+[node name="Phase5Button" type="Button" parent="PhaseSwitchPanel/Panel/Margin/VBox/ButtonGrid" unique_id=793566199]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(76, 32)
 layout_mode = 2
 text = "3SC"
 
-[node name="ReloadButton" type="Button" parent="PhaseSwitchPanel/Panel/Margin/VBox/ButtonGrid"]
+[node name="ReloadButton" type="Button" parent="PhaseSwitchPanel/Panel/Margin/VBox/ButtonGrid" unique_id=574447618]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(76, 32)
 layout_mode = 2

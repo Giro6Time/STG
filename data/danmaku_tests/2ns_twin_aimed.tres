@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="BulletPatternConfig" format=3]
+[gd_resource type="Resource" script_class="BulletPatternConfig" format=3 uid="uid://dodkabhxmasn6"]
 
 [ext_resource type="Script" uid="uid://bjg1r7b7ekm80" path="res://Public/emitter/bullet_pattern_config.gd" id="1_config"]
 [ext_resource type="Script" uid="uid://bjdnvss0hpudc" path="res://Public/curve/formula_curve.gd" id="2_formula"]
@@ -16,8 +16,6 @@ speed = 150.0
 script = ExtResource("5_behavior")
 bullet_scene = ExtResource("7_bullet_scene")
 motion = SubResource("motion")
-damage = 1
-bullet_lifetime = 6.0
 
 [sub_resource type="Resource" id="curve"]
 script = ExtResource("2_formula")

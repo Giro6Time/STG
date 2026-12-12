@@ -1,6 +1,6 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene format=3 uid="uid://mbfx6c84w5gi"]
 
-[ext_resource type="Script" path="res://Scenes/Main/Test/level_flow_smoke_test.gd" id="1_test"]
+[ext_resource type="Script" uid="uid://bx07p86sha11n" path="res://Scenes/Main/Test/level_flow_smoke_test.gd" id="1_test"]
 
-[node name="LevelFlowSmokeTest" type="Node"]
+[node name="LevelFlowSmokeTest" type="Node" unique_id=60374206]
 script = ExtResource("1_test")

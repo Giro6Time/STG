@@ -1,6 +1,6 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene format=3 uid="uid://dtehkvmjb6vq3"]
 
-[ext_resource type="Script" path="res://Scenes/Player/Test/player_lifecycle_smoke_test.gd" id="1_test"]
+[ext_resource type="Script" uid="uid://dxng5yoyba63h" path="res://Scenes/Player/Test/player_lifecycle_smoke_test.gd" id="1_test"]
 
-[node name="PlayerLifecycleSmokeTest" type="Node"]
+[node name="PlayerLifecycleSmokeTest" type="Node" unique_id=280547899]
 script = ExtResource("1_test")
