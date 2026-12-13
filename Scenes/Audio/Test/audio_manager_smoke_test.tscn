@@ -2,5 +2,5 @@
 
 [ext_resource type="Script" uid="uid://dd283xjw0mrry" path="res://Scenes/Audio/Test/audio_manager_smoke_test.gd" id="1_test"]
 
-[node name="AudioManagerSmokeTest" type="Node" unique_id=1575763752]
+[node name="SFXManagerSmokeTest" type="Node" unique_id=1575763752]
 script = ExtResource("1_test")

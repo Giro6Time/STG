@@ -1,0 +1,39 @@
+[gd_resource type="Resource" script_class="MusicFlowConfig" format=3]
+
+[ext_resource type="Script" path="res://Public/audio/music_layer_event.gd" id="1_2cjpo"]
+[ext_resource type="Script" path="res://Public/audio/music_flow_config.gd" id="2_jvqq6"]
+[ext_resource type="Resource" path="res://data/audio/boss/boss_intro_section.tres" id="3_gi2mn"]
+[ext_resource type="Resource" path="res://data/audio/boss/boss_main_section.tres" id="4_1muje"]
+[ext_resource type="Script" path="res://Public/audio/music_transition.gd" id="5_eh06r"]
+
+[sub_resource type="Resource" id="Resource_ble2f"]
+script = ExtResource("1_2cjpo")
+event = &"drums_on"
+layer_id = &"drums"
+fade_seconds = 0.25
+
+[sub_resource type="Resource" id="Resource_4qcty"]
+script = ExtResource("1_2cjpo")
+event = &"drums_off"
+layer_id = &"drums"
+volume_db = -80.0
+fade_seconds = 1.0
+
+[sub_resource type="Resource" id="Resource_y422h"]
+script = ExtResource("5_eh06r")
+from_state = &"intro"
+to_state = &"battle"
+event = &"battle_start"
+
+[resource]
+script = ExtResource("2_jvqq6")
+initial_state = &"intro"
+states = {
+&"battle": ExtResource("4_1muje"),
+&"intro": ExtResource("3_gi2mn")
+}
+transitions = Array[ExtResource("5_eh06r")]([SubResource("Resource_y422h")])
+layer_events = Array[ExtResource("1_2cjpo")]([SubResource("Resource_ble2f"), SubResource("Resource_4qcty")])
+stop_events = {
+&"boss_defeated": 1.0
+}

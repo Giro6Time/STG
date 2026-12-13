@@ -1,40 +1,22 @@
-class_name GameAudioManager
+class_name GameSfxManager
 extends Node
 
-const MIN_VOLUME_DB: float = -80.0
-
 @export var sfx_events: Array[AudioSfxEvent] = []
-@export var bgm_tracks: Array[AudioBgmTrack] = []
 @export var initial_sfx_pool_size: int = 12
 @export var initial_sfx_2d_pool_size: int = 24
 
 var _sfx_by_name: Dictionary = {}
 var _sfx_by_id: Dictionary = {}
-var _bgm_by_name: Dictionary = {}
-var _bgm_by_id: Dictionary = {}
 var _free_sfx_players: Array[AudioStreamPlayer] = []
 var _free_sfx_2d_players: Array[AudioStreamPlayer2D] = []
 var _active_sfx_players: Dictionary = {}
 var _active_sfx_by_event: Dictionary = {}
 var _played_sfx_frame_by_event: Dictionary = {}
 
-var _bgm_primary: AudioStreamPlayer
-var _bgm_layer: AudioStreamPlayer
-var _current_bgm_track: AudioBgmTrack
-var _pending_bgm_track: AudioBgmTrack
-var _pending_bgm_fade_in: float = 0.0
-var _pending_bgm_from_position: float = 0.0
-var _queued_bgm_track_name: String = ""
-var _queued_bgm_fade_in: float = 0.0
-var _bgm_layer_enabled: bool = false
-var _bgm_tween: Tween
-var _layer_tween: Tween
 
-
-# 建立音频池和配置索引，Autoload 初始化后即可被玩法脚本调用。
+# 建立音效池和配置索引，Autoload 初始化后即可被玩法脚本调用。
 func _ready() -> void:
 	_rebuild_config_index()
-	_create_bgm_players()
 	_warmup_sfx_pool()
 
 
@@ -53,7 +35,7 @@ func _process(_delta: float) -> void:
 			(player as AudioStreamPlayer2D).global_position = follow_target.global_position
 
 
-# 重新扫描 Inspector 中配置的音效和 BGM 资源。
+# 重新扫描 Inspector 中配置的音效资源。
 func rebuild_config_index() -> void:
 	_rebuild_config_index()
 
@@ -122,94 +104,6 @@ func stop_sfx_by_event(event_name: String) -> void:
 	var players: Array = _active_sfx_by_event.get(event_name, []).duplicate()
 	for player in players:
 		_stop_sfx_player(player)
-
-
-# 播放 BGM，支持淡入淡出，并让第二通道从相同时间点开始保持节奏同步。
-func play_bgm(track_name: String, fade_in: float = 0.5, fade_out: float = 0.5, from_position: float = 0.0) -> bool:
-	var track: AudioBgmTrack = _bgm_by_name.get(track_name) as AudioBgmTrack
-	if track == null:
-		push_warning("BGM track not found: %s" % track_name)
-		return false
-
-	_queued_bgm_track_name = ""
-	if _bgm_primary != null and _bgm_primary.playing and fade_out > 0.0:
-		_pending_bgm_track = track
-		_pending_bgm_fade_in = fade_in
-		_pending_bgm_from_position = from_position
-		_fade_out_current_bgm(fade_out)
-	else:
-		_fade_out_current_bgm(0.0)
-		_start_bgm_track(track, fade_in, from_position)
-	return true
-
-
-# 通过数字 id 播放 BGM，适合调用侧使用 enum。
-func play_bgm_id(track_id: int, fade_in: float = 0, fade_out: float = 0, from_position: float = 0.0) -> bool:
-	var track: AudioBgmTrack = _bgm_by_id.get(track_id) as AudioBgmTrack
-	if track == null:
-		push_warning("BGM track id not found: %d" % track_id)
-		return false
-
-	return play_bgm(track.track_name, fade_in, fade_out, from_position)
-
-
-# 停止当前 BGM。
-func stop_bgm(fade_out: float = 0) -> void:
-	_queued_bgm_track_name = ""
-	_pending_bgm_track = null
-	_fade_out_current_bgm(fade_out)
-	_current_bgm_track = null
-
-
-# 设置第二 BGM 通道的启用状态，高潮鼓点等内容可以用淡入淡出自然进入。
-func set_bgm_layer_enabled(enabled: bool, fade_time: float = 0.5) -> void:
-	_bgm_layer_enabled = enabled
-	if _bgm_layer == null:
-		return
-
-	var target_volume: float = _get_current_layer_volume()
-	if not enabled:
-		target_volume = MIN_VOLUME_DB
-
-	_tween_player_volume(_bgm_layer, target_volume, fade_time, true)
-
-
-# 当前 BGM 本轮播放结束后切到下一首；要求音频资源本身不要开启内部 loop。
-func queue_bgm_after_current_loop(track_name: String, fade_in: float = 0.0) -> bool:
-	if not _bgm_by_name.has(track_name):
-		push_warning("BGM track not found: %s" % track_name)
-		return false
-
-	_queued_bgm_track_name = track_name
-	_queued_bgm_fade_in = fade_in
-	return true
-
-
-# 返回配置中的 BGM 长度，不要求当前正在播放。
-func get_bgm_length(track_name: String) -> float:
-	var track: AudioBgmTrack = _bgm_by_name.get(track_name) as AudioBgmTrack
-	if track == null:
-		return 0.0
-
-	return track.get_length()
-
-
-# 返回当前 BGM 播放位置，用于外部对齐演出或第二通道逻辑。
-func get_bgm_playback_position() -> float:
-	if _bgm_primary == null:
-		return 0.0
-	if not _bgm_primary.playing:
-		return 0.0
-
-	return _bgm_primary.get_playback_position()
-
-
-# 返回当前曲目名，空字符串表示没有曲目在播放。
-func get_current_bgm_name() -> String:
-	if _current_bgm_track == null:
-		return ""
-
-	return _current_bgm_track.track_name
 
 
 # 音效内部播放入口，统一处理池化、打断、每帧限制、循环和跟随目标。
@@ -375,133 +269,6 @@ func _warmup_sfx_pool() -> void:
 		_free_sfx_2d_players.append(_create_sfx_2d_player())
 
 
-# 创建 BGM 双通道播放器。
-func _create_bgm_players() -> void:
-	_bgm_primary = AudioStreamPlayer.new()
-	_bgm_primary.name = "BgmPrimary"
-	add_child(_bgm_primary)
-	_bgm_primary.finished.connect(_on_bgm_primary_finished)
-
-	_bgm_layer = AudioStreamPlayer.new()
-	_bgm_layer.name = "BgmLayer"
-	add_child(_bgm_layer)
-	_bgm_layer.finished.connect(_on_bgm_layer_finished)
-
-
-# 启动指定 BGM，并让第二通道用同一个起点对齐节奏。
-func _start_bgm_track(track: AudioBgmTrack, fade_in: float, from_position: float) -> void:
-	if _bgm_tween != null:
-		_bgm_tween.kill()
-		_bgm_tween = null
-
-	_current_bgm_track = track
-	_bgm_layer_enabled = track.start_with_layer
-
-	_bgm_primary.stream = track.primary_stream
-	_bgm_primary.bus = track.bus
-	_bgm_primary.volume_db = MIN_VOLUME_DB if fade_in > 0.0 else track.volume_db
-	_bgm_primary.play(from_position)
-	_tween_player_volume(_bgm_primary, track.volume_db, fade_in, false)
-
-	_bgm_layer.stop()
-	_bgm_layer.stream = track.layer_stream
-	_bgm_layer.bus = track.bus
-	if track.layer_stream != null:
-		_bgm_layer.volume_db = _get_current_layer_volume() if _bgm_layer_enabled and fade_in <= 0.0 else MIN_VOLUME_DB
-		_bgm_layer.play(from_position)
-		if _bgm_layer_enabled:
-			_tween_player_volume(_bgm_layer, track.layer_volume_db, fade_in, true)
-
-	DebugState.debug_log("Play BGM: %s" % track.track_name, "Audio")
-
-
-# 当前 BGM 淡出；真正换曲由新曲立即启动或 finished 回调处理。
-func _fade_out_current_bgm(fade_out: float) -> void:
-	if _bgm_primary == null:
-		return
-
-	if _bgm_tween != null:
-		_bgm_tween.kill()
-
-	if fade_out <= 0.0:
-		_bgm_primary.stop()
-		_bgm_layer.stop()
-		return
-
-	_bgm_tween = create_tween()
-	_bgm_tween.set_parallel(true)
-	_bgm_tween.tween_property(_bgm_primary, "volume_db", MIN_VOLUME_DB, fade_out)
-	_bgm_tween.tween_property(_bgm_layer, "volume_db", MIN_VOLUME_DB, fade_out)
-	_bgm_tween.finished.connect(_on_bgm_fade_out_finished)
-
-
-# 淡出完成后停止播放器，避免静音状态继续消耗播放位置。
-func _on_bgm_fade_out_finished() -> void:
-	_bgm_primary.stop()
-	_bgm_layer.stop()
-
-	if _pending_bgm_track != null:
-		var next_track: AudioBgmTrack = _pending_bgm_track
-		var fade_in: float = _pending_bgm_fade_in
-		var from_position: float = _pending_bgm_from_position
-		_pending_bgm_track = null
-		_start_bgm_track(next_track, fade_in, from_position)
-
-
-# 主通道完成时处理 loop 或排队切歌；这是前奏循环后无缝进入正曲的关键钩子。
-func _on_bgm_primary_finished() -> void:
-	if _current_bgm_track == null:
-		return
-
-	if _queued_bgm_track_name != "":
-		var next_track: AudioBgmTrack = _bgm_by_name.get(_queued_bgm_track_name) as AudioBgmTrack
-		_queued_bgm_track_name = ""
-		if next_track != null:
-			_start_bgm_track(next_track, _queued_bgm_fade_in, 0.0)
-		return
-
-	if _current_bgm_track.loop:
-		_start_bgm_track(_current_bgm_track, 0.0, 0.0)
-
-
-# 第二通道一般跟随主通道；如果主通道仍在播放，第二通道自然结束时按当前位置补齐。
-func _on_bgm_layer_finished() -> void:
-	if _current_bgm_track == null:
-		return
-	if _current_bgm_track.layer_stream == null:
-		return
-	if not _bgm_primary.playing:
-		return
-
-	_bgm_layer.play(_bgm_primary.get_playback_position())
-
-
-# 当前曲目第二通道目标音量。
-func _get_current_layer_volume() -> float:
-	if _current_bgm_track == null:
-		return MIN_VOLUME_DB
-
-	return _current_bgm_track.layer_volume_db
-
-
-# 淡入淡出单个播放器音量。
-func _tween_player_volume(player: AudioStreamPlayer, target_volume: float, fade_time: float, is_layer: bool) -> void:
-	if player == null:
-		return
-
-	if is_layer and _layer_tween != null:
-		_layer_tween.kill()
-
-	if fade_time <= 0.0:
-		player.volume_db = target_volume
-		return
-
-	var tween: Tween = create_tween()
-	tween.tween_property(player, "volume_db", target_volume, fade_time)
-	if is_layer:
-		_layer_tween = tween
-
-
 # 将 Inspector 配置转成字典索引，缺失或重复 id 会给出 warning。
 func _rebuild_config_index() -> void:
 	_sfx_by_name.clear()
@@ -519,19 +286,3 @@ func _rebuild_config_index() -> void:
 			if _sfx_by_id.has(event.event_id):
 				push_warning("Duplicate SFX event id overwritten: %d" % event.event_id)
 			_sfx_by_id[event.event_id] = event
-
-	_bgm_by_name.clear()
-	_bgm_by_id.clear()
-	for track in bgm_tracks:
-		if track == null:
-			continue
-		if not track.is_valid_track():
-			push_warning("Invalid BGM track ignored.")
-			continue
-		if _bgm_by_name.has(track.track_name):
-			push_warning("Duplicate BGM track overwritten: %s" % track.track_name)
-		_bgm_by_name[track.track_name] = track
-		if track.track_id >= 0:
-			if _bgm_by_id.has(track.track_id):
-				push_warning("Duplicate BGM track id overwritten: %d" % track.track_id)
-			_bgm_by_id[track.track_id] = track
