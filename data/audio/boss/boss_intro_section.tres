@@ -16,4 +16,6 @@ layers = Array[ExtResource("2_umgbc")]([SubResource("Resource_2udqs")])
 [resource]
 script = ExtResource("4_lvxwf")
 section_name = &"boss_intro"
+bpm = 130.0
+bar_beats = 4
 parts = Array[ExtResource("1_4dfs0")]([SubResource("Resource_7h2e4")])

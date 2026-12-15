@@ -45,15 +45,15 @@ Section 内部的一个播放单元：
 - `loop_start_seconds: float`
 - `loop_count: int`（0 表示无限）
 
-`loop_start_seconds > 0` 表示头部播放一次后，从该位置循环。
+`loop_start_seconds > 0` 表示头部播放一次后，从该位置循环。Loop Start 最好落在小节边界上；否则 `NEXT_BAR` 会把循环体的小节基准设到 `loop_start_seconds` 并给出 warning。
 
 `ONCE` 时 `stream.loop = false`；`LOOP` 时 `stream.loop = true`、`loop_offset = loop_start_seconds`。本期只实现无限循环，`loop_count > 0` 先警告并忽略。
 
 ### MusicSection
 
 - `section_name: StringName`
-- `bpm: float`
-- `bar_beats: int`（默认 4）
+- `bpm: float`（必须 > 0；默认 0 表示未配置，Section 会被 `BgmDirector` 拒绝）
+- `bar_beats: int`（默认 4，必须 > 0）
 - `parts: Array[MusicPart]`
 
 当前用法：
@@ -75,8 +75,12 @@ Section 是单段资源；多个 Section 用独立 `.tres`（如 `boss_intro_sec
 - `overlap_seconds: float`
 - `fade_seconds: float`
 
-`overlap_seconds`：目标段提前进入的交叉淡化窗口，0 = 等当前循环结束再接。
-`fade_seconds`：源段淡出/目标段淡入时长，0 = 硬切。A→B 两者都是 0。
+`overlap_seconds`：目标段提前进入的窗口（两段同时播放的时长）；0 = 在循环边界处切换。
+`fade_seconds`：源段淡出 / 目标段淡入的音量包络时长；0 = 硬切。
+- `overlap > 0`：目标段提前 `overlap` 秒启动，包络取 `min(fade, overlap)`（`fade > overlap` 会截断并 warning）；`fade = 0` 时两段满音量重叠 `overlap` 秒。
+- `overlap = 0` 且 `fade > 0`：源段在边界前 `fade` 秒淡出，目标段在边界处淡入 `fade` 秒，无重叠。
+- `overlap = 0` 且 `fade = 0`：边界硬切（A→B 当前配置）。
+- `IMMEDIATE` 忽略 overlap/fade，立即硬切。
 
 ### MusicFlowConfig
 
@@ -118,7 +122,9 @@ music_flow.trigger("drums_on")
 ## 播放规则
 
 - 循环交给音频流本身，不用 `AudioStreamPlayer.finished` 重播。
-- 多层的循环起点必须一致，使用 `AudioStreamSynchronized` 保证同步。
+- 多层的循环起点必须一致，使用 `AudioStreamSynchronized` 保证同步；单层 Section 也包装成 `AudioStreamSynchronized`，保证 `set_layer_volume` 对所有 Section 行为一致。
+- `NEXT_BAR`：头部以 0 为小节基准；进入循环体后以 `loop_start_seconds` 为小节基准。
+- 交叉淡化期间 `_current_section`/`_current_layer_index` 仍指向源段，淡化完成后才交换；`set_layer_volume` 同时作用于源和目标播放器。
 - A→B 默认 `COMPLETE_LOOP`：等当前 Section 当前循环完整播完再切，`overlap = 0`。
 - 切段时机按“当前播放位置 + `get_time_since_last_mix()` − `get_output_latency()`”算剩余时长，再用计时器等到边界；不靠 `finished`，也不只靠播放位置回跳检测。
 - 切段用 token 防竞态：重复触发时旧计时器醒来直接放弃。

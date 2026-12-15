@@ -82,6 +82,42 @@ func _run() -> void:
 	_check(next_bar >= 0.0 and next_bar <= bar, "NEXT_BAR 剩余在 0..bar")
 	_check(is_equal_approx(BgmDirector.get_seconds_to_next_boundary(MusicTransition.Mode.IMMEDIATE, 1.0), 0.0), "IMMEDIATE 边界为 0")
 
+	# 交叉淡化期间保持源段状态，完成后才切到目标段。
+	BgmDirector.play_section(intro)
+	_transition_finished = false
+	BgmDirector.switch_section(main, MusicTransition.Mode.COMPLETE_LOOP, 0.05, 0.0)
+	BgmDirector._finish_pending_transition()
+	_check(BgmDirector.get_current_section() == intro, "crossfade 期间当前段仍是 intro")
+	_check(BgmDirector.get_layer_count() == 1, "crossfade 期间层数仍是 intro")
+	await get_tree().create_timer(0.1).timeout
+	_check(BgmDirector.get_current_section() == main, "crossfade 完成后切到 main")
+	_check(BgmDirector.get_layer_count() == 2, "crossfade 完成后层数是 main")
+	_check(_transition_finished, "crossfade 完成发 transition_finished")
+
+	# NEXT_BAR：头部以 0 为基准，循环体以 loop_start 为基准。
+	var original_stream: AudioStream = intro.parts[0].layers[0].stream
+	var duplicate_stream: AudioStream = original_stream.duplicate() as AudioStream
+	var synth_layer := MusicLayer.new()
+	synth_layer.layer_id = &"base"
+	synth_layer.stream = duplicate_stream
+	var synth_layers: Array[MusicLayer] = [synth_layer]
+	var synth_part := MusicPart.new()
+	synth_part.layers = synth_layers
+	synth_part.play_mode = MusicPart.PlayMode.LOOP
+	synth_part.loop_start_seconds = 0.5
+	var synth_parts: Array[MusicPart] = [synth_part]
+	var synth := MusicSection.new()
+	synth.bpm = 130.0
+	synth.bar_beats = 4
+	synth.parts = synth_parts
+	BgmDirector.play_section(synth)
+	var synth_bar: float = synth.get_bar_seconds()
+	var head_next: float = BgmDirector.get_seconds_to_next_boundary(MusicTransition.Mode.NEXT_BAR, 0.2)
+	_check(absf(head_next - (synth_bar - fmod(0.2, synth_bar))) < 0.02, "NEXT_BAR 头部以 0 为基准")
+	var body_next: float = BgmDirector.get_seconds_to_next_boundary(MusicTransition.Mode.NEXT_BAR, 0.6)
+	var expected_body_next: float = synth_bar - fmod(0.6 - 0.5, synth_bar)
+	_check(absf(body_next - expected_body_next) < 0.02, "NEXT_BAR 循环体以 loop_start 为基准")
+
 	BgmDirector.stop(0.0)
 	_finish()
 

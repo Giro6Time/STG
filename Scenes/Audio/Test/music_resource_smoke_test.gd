@@ -24,6 +24,8 @@ func _run() -> void:
 			_check(intro.parts[0].layers.size() == 1, "intro 只有 1 个 Layer")
 			_check(is_equal_approx(intro.parts[0].loop_start_seconds, 0.0), "intro loop_start = 0")
 		_check(is_equal_approx(intro.get_bar_seconds(), 60.0 * 4.0 / 130.0), "intro bar_seconds = 1.84615")
+		_check(is_equal_approx(intro.bpm, 130.0), "intro bpm = 130")
+		_check(intro.bar_beats == 4, "intro bar_beats = 4")
 
 	var main: Resource = load(MAIN_PATH)
 	_check(main != null, "boss_main_section.tres 可以加载")
@@ -33,6 +35,8 @@ func _run() -> void:
 			_check(main.parts[0].layers.size() == 2, "main 有 base/drums 两层")
 			var expected_loop: float = 18.0 * 60.0 * 4.0 / 130.0
 			_check(is_equal_approx(main.parts[0].loop_start_seconds, expected_loop), "main loop_start = 18 小节")
+		_check(is_equal_approx(main.bpm, 130.0), "main bpm = 130")
+		_check(main.bar_beats == 4, "main bar_beats = 4")
 
 	var flow: Resource = load(FLOW_PATH)
 	_check(flow != null, "eye_boss_flow.tres 可以加载")

@@ -1,8 +1,7 @@
 extends Node
 
 # 通用 BGM 播放层（autoload BgmDirector）。
-# Task 3：Section 第一个 Part 的播放、原生循环、分层音量。
-# 段落切换在 Task 4 补；本文件先保留切换所需的字段接缝。
+# Section/Part/Layer、原生循环、分层音量、段落切换。
 
 const MUSIC_BUS := "Music"
 
@@ -17,6 +16,7 @@ var _current_section: MusicSection
 var _current_part: MusicPart
 var _current_loop_start: float = 0.0
 var _current_layer_index: Dictionary = {}
+var _next_layer_index: Dictionary = {}
 var _desired_layer_db: Dictionary = {}
 var _fade_tween: Tween
 var _layer_tweens: Dictionary = {}
@@ -66,30 +66,29 @@ func _ensure_music_bus() -> void:
 
 
 func play_section(section: MusicSection, fade_in: float = 0.0) -> void:
-	if section == null:
-		push_warning("BgmDirector.play_section: section 为空")
-		return
-	if section.parts.is_empty():
-		push_warning("BgmDirector.play_section: section 没有 parts")
+	if not _validate_section(section):
 		return
 	if section.parts.size() > 1:
 		push_warning("BgmDirector: 本期只播放第一个 Part")
 
-	_transition_token += 1
-	_pending_section = null
-	if _current_section != null:
-		section_ended.emit(_current_section)
-
 	var part := section.parts[0]
-	var stream := _build_stream(part)
-	if stream == null:
+	var built := _build_stream(part)
+	if built.is_empty():
 		push_warning("BgmDirector.play_section: 没有有效 layer")
 		return
 
+	_transition_token += 1
+	_pending_section = null
 	_kill_fade_tween()
 	_kill_layer_tweens()
-	_current_player.stop()
-	_current_player.stream = stream
+
+	if _current_section != null:
+		section_ended.emit(_current_section)
+
+	_stop_players_and_reset()
+	_next_layer_index.clear()
+	_current_layer_index = built["layer_index"]
+	_current_player.stream = built["stream"]
 	_current_player.volume_db = -80.0 if fade_in > 0.0 else 0.0
 	_current_player.play()
 
@@ -110,6 +109,10 @@ func stop(fade_out: float = 0.0) -> void:
 		section_ended.emit(_current_section)
 	_kill_fade_tween()
 	_kill_layer_tweens()
+	_next_player.stop()
+	_next_player.volume_db = 0.0
+	_next_layer_index.clear()
+
 	if fade_out > 0.0 and _current_player != null and _current_player.playing:
 		var tween := create_tween()
 		tween.tween_property(_current_player, "volume_db", -80.0, fade_out)
@@ -121,6 +124,7 @@ func stop(fade_out: float = 0.0) -> void:
 	_current_section = null
 	_current_part = null
 	_current_loop_start = 0.0
+	_current_layer_index.clear()
 
 
 func _stop_players_and_reset() -> void:
@@ -135,15 +139,19 @@ func _stop_players_and_reset() -> void:
 func set_layer_volume(layer_id: StringName, target_db: float, fade: float = 0.0) -> void:
 	var key := String(layer_id)
 	_desired_layer_db[key] = target_db
+	_apply_layer_volume(_current_player, _current_layer_index, key, target_db, fade, "current:" + key)
+	_apply_layer_volume(_next_player, _next_layer_index, key, target_db, fade, "next:" + key)
 
-	if _current_player == null or not (_current_player.stream is AudioStreamSynchronized):
+
+func _apply_layer_volume(player: AudioStreamPlayer, index_map: Dictionary, key: String, target_db: float, fade: float, tween_key: String) -> void:
+	if player == null or not (player.stream is AudioStreamSynchronized):
 		return
-	if not _current_layer_index.has(key):
+	if not index_map.has(key):
 		return
 
-	var sync := _current_player.stream as AudioStreamSynchronized
-	var index: int = _current_layer_index[key]
-	_kill_layer_tween(key)
+	var sync := player.stream as AudioStreamSynchronized
+	var index: int = index_map[key]
+	_kill_layer_tween(tween_key)
 
 	if fade <= 0.0:
 		sync.set_sync_stream_volume(index, target_db)
@@ -157,7 +165,7 @@ func set_layer_volume(layer_id: StringName, target_db: float, fade: float = 0.0)
 		target_db,
 		fade
 	)
-	_layer_tweens[key] = tween
+	_layer_tweens[tween_key] = tween
 
 
 func reset_layer_volumes() -> void:
@@ -232,7 +240,11 @@ func get_seconds_to_next_boundary(mode: MusicTransition.Mode, position: float) -
 		var bar := section.get_bar_seconds()
 		if bar <= 0.0:
 			return 0.0
-		return maxf(bar - fmod(position, bar), 0.0)
+		# 头部以 0 为基准；进入循环体后以 loop_start 为小节基准。
+		var anchor := 0.0
+		if _current_part != null and _current_part.play_mode == MusicPart.PlayMode.LOOP and position >= _current_loop_start:
+			anchor = _current_loop_start
+		return maxf(bar - fmod(position - anchor, bar), 0.0)
 
 	if _current_part == null:
 		return 0.0
@@ -257,8 +269,7 @@ func get_seconds_to_next_boundary(mode: MusicTransition.Mode, position: float) -
 
 
 func switch_section(section: MusicSection, mode: MusicTransition.Mode, overlap_seconds: float = 0.0, fade_seconds: float = 0.0) -> void:
-	if section == null:
-		push_warning("BgmDirector.switch_section: section 为空")
+	if not _validate_section(section):
 		return
 
 	_transition_token += 1
@@ -269,6 +280,8 @@ func switch_section(section: MusicSection, mode: MusicTransition.Mode, overlap_s
 	transition_started.emit(get_current_section(), section)
 
 	if mode == MusicTransition.Mode.IMMEDIATE or get_current_section() == null:
+		_pending_overlap = 0.0
+		_pending_fade = 0.0
 		_finish_pending_transition()
 		return
 
@@ -278,10 +291,37 @@ func switch_section(section: MusicSection, mode: MusicTransition.Mode, overlap_s
 	position = maxf(position, 0.0)
 
 	var remaining := get_seconds_to_next_boundary(mode, position)
-	if overlap_seconds > 0.0:
-		remaining = maxf(remaining - overlap_seconds, 0.0)
-
 	if remaining <= 0.0:
+		_finish_pending_transition()
+		return
+
+	if overlap_seconds > 0.0:
+		var wait_before_overlap := maxf(remaining - overlap_seconds, 0.0)
+		if wait_before_overlap > 0.0:
+			await get_tree().create_timer(wait_before_overlap).timeout
+		if token != _transition_token:
+			return
+		_finish_pending_transition()
+		return
+
+	if fade_seconds > 0.0:
+		# 非重叠淡出/淡入：源段在边界前淡出，目标在边界处淡入。
+		var pre_wait := maxf(remaining - fade_seconds, 0.0)
+		if pre_wait > 0.0:
+			await get_tree().create_timer(pre_wait).timeout
+			if token != _transition_token:
+				return
+
+		var fade_time := minf(fade_seconds, remaining)
+		_kill_fade_tween()
+		if _current_player != null and fade_time > 0.0:
+			var fade_tween := create_tween()
+			fade_tween.tween_property(_current_player, "volume_db", -80.0, fade_time)
+			_fade_tween = fade_tween
+		if fade_time > 0.0:
+			await get_tree().create_timer(fade_time).timeout
+		if token != _transition_token:
+			return
 		_finish_pending_transition()
 		return
 
@@ -302,46 +342,107 @@ func _finish_pending_transition() -> void:
 	_transition_token += 1
 
 	if overlap > 0.0:
-		_crossfade_to(target, overlap)
+		_crossfade_to(target, overlap, fade)
 	else:
 		play_section(target, fade)
 		transition_finished.emit(target)
 
 
-func _crossfade_to(target: MusicSection, duration: float) -> void:
+func _crossfade_to(target: MusicSection, overlap: float, fade: float) -> void:
 	if _current_player == null or _next_player == null:
 		return
 	if target.parts.is_empty():
 		return
 
 	var part := target.parts[0]
-	var stream := _build_stream(part)
-	if stream == null:
+	var built := _build_stream(part)
+	if built.is_empty():
 		return
 
-	_next_player.stream = stream
-	_next_player.volume_db = -80.0
+	var token := _transition_token
+	_next_player.stop()
+	_next_player.stream = built["stream"]
+	_next_layer_index = built["layer_index"]
+
+	var envelope := 0.0
+	if fade > 0.0:
+		envelope = minf(fade, overlap)
+		if fade > overlap:
+			push_warning("BgmDirector: fade_seconds > overlap_seconds，按 overlap 截断")
+
+	_next_player.volume_db = -80.0 if envelope > 0.0 else 0.0
 	_next_player.play()
 
-	_current_section = target
-	_current_part = part
-	_current_loop_start = part.loop_start_seconds
+	if envelope > 0.0:
+		var tween := create_tween()
+		tween.set_parallel(true)
+		tween.tween_property(_current_player, "volume_db", -80.0, envelope)
+		tween.tween_property(_next_player, "volume_db", 0.0, envelope)
+		_fade_tween = tween
 
-	var tween := create_tween()
-	tween.set_parallel(true)
-	tween.tween_property(_current_player, "volume_db", -80.0, duration)
-	tween.tween_property(_next_player, "volume_db", 0.0, duration)
-	await tween.finished
+	await get_tree().create_timer(overlap).timeout
+	if token != _transition_token:
+		return
 
 	_current_player.stop()
 	_current_player.volume_db = 0.0
 	var previous := _current_player
 	_current_player = _next_player
 	_next_player = previous
+	_current_layer_index = _next_layer_index
+	_next_layer_index = {}
+	_current_section = target
+	_current_part = part
+	_current_loop_start = part.loop_start_seconds
+	_fade_tween = null
 	transition_finished.emit(target)
 
 
-func _build_stream(part: MusicPart) -> AudioStream:
+func _validate_section(section: MusicSection) -> bool:
+	if section == null:
+		push_warning("BgmDirector: section 为空")
+		return false
+	if section.bpm <= 0.0:
+		push_warning("BgmDirector: section.bpm 必须 > 0")
+		return false
+	if section.bar_beats <= 0:
+		push_warning("BgmDirector: section.bar_beats 必须 > 0")
+		return false
+	if section.parts.is_empty():
+		push_warning("BgmDirector: section 没有 parts")
+		return false
+
+	var part := section.parts[0]
+	if part.layers.is_empty():
+		push_warning("BgmDirector: part 没有 layers")
+		return false
+
+	var first_length := -1.0
+	for layer in part.layers:
+		if layer == null or layer.stream == null:
+			continue
+		var layer_length := layer.stream.get_length()
+		if first_length < 0.0:
+			first_length = layer_length
+		elif absf(layer_length - first_length) > 0.01:
+			push_warning("BgmDirector: 多层 stream 长度不一致（可能循环漂移）")
+
+	if first_length > 0.0:
+		if part.loop_start_seconds < 0.0 or part.loop_start_seconds >= first_length:
+			push_warning("BgmDirector: loop_start_seconds 超出范围")
+			return false
+
+	if part.play_mode == MusicPart.PlayMode.LOOP and part.loop_start_seconds > 0.0:
+		var bar := section.get_bar_seconds()
+		if bar > 0.0:
+			var rem := fmod(part.loop_start_seconds, bar)
+			if rem > 0.02 and (bar - rem) > 0.02:
+				push_warning("BgmDirector: loop_start_seconds 不在小节边界（NEXT_BAR 以 loop_start 为基准）")
+
+	return true
+
+
+func _build_stream(part: MusicPart) -> Dictionary:
 	var valid_layers: Array[MusicLayer] = []
 	for layer in part.layers:
 		if layer == null or layer.stream == null:
@@ -350,17 +451,15 @@ func _build_stream(part: MusicPart) -> AudioStream:
 		valid_layers.append(layer)
 
 	if valid_layers.is_empty():
-		return null
+		return {}
 
-	_current_layer_index.clear()
+	var layer_index: Dictionary = {}
 	for index in range(valid_layers.size()):
 		var layer := valid_layers[index]
 		_configure_stream(layer.stream, part)
-		_current_layer_index[String(layer.layer_id)] = index
+		layer_index[String(layer.layer_id)] = index
 
-	if valid_layers.size() == 1:
-		return valid_layers[0].stream
-
+	# 单层也统一走 AudioStreamSynchronized，保证 set_layer_volume 行为一致。
 	var sync := AudioStreamSynchronized.new()
 	sync.stream_count = valid_layers.size()
 	for index in range(valid_layers.size()):
@@ -369,7 +468,7 @@ func _build_stream(part: MusicPart) -> AudioStream:
 		var key := String(layer.layer_id)
 		var volume := float(_desired_layer_db.get(key, layer.volume_db))
 		sync.set_sync_stream_volume(index, volume)
-	return sync
+	return { "stream": sync, "layer_index": layer_index }
 
 
 func _configure_stream(stream: AudioStream, part: MusicPart) -> void:
@@ -399,10 +498,10 @@ func _kill_layer_tweens() -> void:
 	_layer_tweens.clear()
 
 
-func _kill_layer_tween(layer_key: String) -> void:
-	if not _layer_tweens.has(layer_key):
+func _kill_layer_tween(tween_key: String) -> void:
+	if not _layer_tweens.has(tween_key):
 		return
-	var tween: Tween = _layer_tweens[layer_key]
+	var tween: Tween = _layer_tweens[tween_key]
 	if tween != null and tween.is_valid():
 		tween.kill()
-	_layer_tweens.erase(layer_key)
+	_layer_tweens.erase(tween_key)

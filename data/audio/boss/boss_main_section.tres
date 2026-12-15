@@ -23,4 +23,6 @@ loop_start_seconds = 33.23076923076923
 [resource]
 script = ExtResource("5_4wmyx")
 section_name = &"boss_main"
+bpm = 130.0
+bar_beats = 4
 parts = Array[ExtResource("1_0v47i")]([SubResource("Resource_euetr")])
