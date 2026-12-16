@@ -4,10 +4,13 @@
 [ext_resource type="PackedScene" uid="uid://c82256dg1ggw0" path="res://Scenes/Boss/EyeBoss/eye_boss.tscn" id="2_eye_boss"]
 [ext_resource type="Script" uid="uid://bigj60j7400i8" path="res://Scenes/Boss/EyeBoss/Test/mock_player_mover.gd" id="3_mock_player"]
 [ext_resource type="Script" uid="uid://bwn8poodir4gg" path="res://Scenes/Boss/EyeBoss/Test/boss_phase_switch_panel.gd" id="4_phase_panel"]
+[ext_resource type="PackedScene" path="res://Scenes/Main/arena_background.tscn" id="5_arena_background"]
 
 [node name="EyeBossPreview" type="Node2D" unique_id=970159736]
 
-[node name="BulletLayer" parent="." unique_id=603027989 instance=ExtResource("1_bullet_layer")]
+[node name="ArenaBackground" parent="." instance=ExtResource("5_arena_background")]
+
+[node name="BulletLayer" parent="." instance=ExtResource("1_bullet_layer")]
 
 [node name="MockPlayer" type="Node2D" parent="." unique_id=892425616]
 position = Vector2(200, 600)
