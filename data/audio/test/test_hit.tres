@@ -1,7 +1,7 @@
-[gd_resource type="Resource" script_class="AudioSfxEvent" load_steps=3 format=3]
+[gd_resource type="Resource" script_class="AudioSfxEvent" format=3 uid="uid://b272x41fmhhdu"]
 
-[ext_resource type="Script" path="res://Public/audio/audio_sfx_event.gd" id="1_script"]
-[ext_resource type="AudioStream" path="res://Art/Audio/Test/sfx_hit.wav" id="2_stream"]
+[ext_resource type="Script" uid="uid://m2a4hoeh00rc" path="res://Public/audio/audio_sfx_event.gd" id="1_script"]
+[ext_resource type="AudioStream" uid="uid://tjolvkutp1hh" path="res://Art/Audio/Test/sfx_hit.wav" id="2_stream"]
 
 [resource]
 script = ExtResource("1_script")
@@ -9,5 +9,3 @@ event_name = "test_hit"
 event_id = 2
 stream = ExtResource("2_stream")
 volume_db = -4.0
-use_2d_player = true
-max_instances = 8

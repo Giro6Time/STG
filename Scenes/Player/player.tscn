@@ -1,7 +1,7 @@
 [gd_scene format=3 uid="uid://c3kxnumqg5td3"]
 
 [ext_resource type="Script" uid="uid://c7cn5m74y8xen" path="res://Scenes/Player/player.gd" id="1_uvnfx"]
-[ext_resource type="PackedScene" uid="uid://b8y7yfkgyke6d" path="res://Scenes/Bullet/BulletBase/bullet_base.tscn" id="2_xpcdj"]
+[ext_resource type="PackedScene" uid="uid://bpe0kksxmqa6p" path="res://Scenes/Bullet/ConcreateScene/PlayerBullet.tscn" id="2_xpcdj"]
 [ext_resource type="Texture2D" uid="uid://3gcura2bnl1h" path="res://Art/SelfAirframe-Nue/NUEleft.png" id="3_htcer"]
 [ext_resource type="Texture2D" uid="uid://tt4e051d4hcl" path="res://Art/SelfAirframe-Nue/NUE-Sheet.png" id="3_xpcdj"]
 [ext_resource type="Texture2D" uid="uid://1xgjamh76rq7" path="res://Art/SelfAirframe-Nue/NUEright.png" id="5_dd0ac"]
@@ -159,11 +159,12 @@ _data = {
 [node name="Player" type="CharacterBody2D" unique_id=499312084]
 collision_mask = 12
 script = ExtResource("1_uvnfx")
-graze_radius = 56.0
+move_speed = 500.0
+slow_speed = 240.0
 bullet_scene = ExtResource("2_xpcdj")
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1977383813]
-scale = Vector2(2.6799989, 2.6799989)
+scale = Vector2(0.3, 0.3)
 shape = SubResource("CircleShape2D_l3ax4")
 
 [node name="GrazeArea" type="Area2D" parent="." unique_id=1744021388]
@@ -172,6 +173,7 @@ collision_mask = 8
 monitorable = false
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="GrazeArea" unique_id=1967714826]
+scale = Vector2(0.5, 0.5)
 shape = SubResource("CircleShape2D_graze")
 
 [node name="ShotPoint" type="Marker2D" parent="." unique_id=1686164365]

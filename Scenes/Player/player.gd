@@ -48,6 +48,8 @@ var _hurted: bool = false
 # 初始化玩家血量并注册调试碰撞绘制。
 func _ready() -> void:
 	DebugHelper.register_debug_drawable(self)
+	# 弹幕瞄准与追踪统一通过 players group 取玩家，必须显式加入。
+	add_to_group("players")
 	hp = max_hp
 	lives = max_lives
 	_sync_graze_radius()
@@ -158,8 +160,7 @@ func _spawn_bullet() -> void:
 		bullet_scene,
 		shot_point.global_position,
 		{
-			"velocity": Vector2.UP,
-			"speed": 900.0,
+			"direction": Vector2.UP,
 			"damage": 1,
 			"collision_layer": CollisionLayers.PLAYER_BULLET,
 			"collision_mask": CollisionLayers.ENEMY

@@ -4,9 +4,9 @@
 [ext_resource type="Texture2D" uid="uid://cdrsd7hitcj10" path="res://Art/EnemyAirframe-tomato/tomatoenemy.png" id="2_boss_texture"]
 [ext_resource type="PackedScene" path="res://Scenes/Boss/boss_health_bar.tscn" id="3_health_bar"]
 [ext_resource type="PackedScene" uid="uid://bltigg1aeycc0" path="res://Scenes/Bullet/ConcreateScene/TomatoBullet.tscn" id="4_bullet"]
-[ext_resource type="Script" uid="uid://bp4vs4wmqybco" path="res://Public/flow/flow_phase.gd" id="5_phase"]
+[ext_resource type="Script" uid="uid://cjkx4l6ypucxp" path="res://Public/flow/flow_phase.gd" id="5_phase"]
 [ext_resource type="Script" uid="uid://bpoyqw0oqg6eh" path="res://Scenes/Boss/patterns/movement/boss_horizontal_sweep_movement.gd" id="7_horizontal_sweep"]
-[ext_resource type="Script" uid="uid://c4d7mx1slpdhi" path="res://Public/flow/flow_phase_machine.gd" id="8_phase_machine"]
+[ext_resource type="Script" uid="uid://dkkmu2vg0rtih" path="res://Public/flow/flow_phase_machine.gd" id="8_phase_machine"]
 [ext_resource type="Script" uid="uid://dk1didxhddjfn" path="res://Scenes/Boss/patterns/boss_wait_pattern.gd" id="9_wait_pattern"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_boss"]

@@ -11,3 +11,8 @@ __pycache__/
 # - docs/superpowers/ 实施计划与设计 spec（已归档到 C:\Users\31391\Documents\Godot-STG-归档\）
 .superpowers/
 docs/superpowers/
+
+# 玩家速度测试台（仅本地调试，不提交 GitHub）
+Scenes/Player/Test/player_speed_test.tscn
+Scenes/Player/Test/player_speed_test.gd
+Scenes/Player/Test/player_speed_test.gd.uid

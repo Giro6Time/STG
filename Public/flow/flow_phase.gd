@@ -6,6 +6,8 @@ const NO_TRANSITION_KEY: String = ""
 @export var phase_id: int = 1
 @export var phase_name: String = ""
 @export var pattern_paths: Array[NodePath] = []
+## 是否为转阶段过渡阶段：期间 Boss 无敌、不造成接触伤害，只运行过渡表现 Pattern。
+@export var is_transition_phase: bool = false
 
 @export var auto_transition_after: float = -1.0
 @export var auto_transition_key: String = "next"
@@ -64,6 +66,16 @@ func evaluate_transition(runtime_data: FlowPhaseRuntimeData) -> String:
 		return patterns_completed_transition_key
 
 	return NO_TRANSITION_KEY
+
+
+# 当前阶段是否配置了有效的血量转场：有血量阈值、映射了 hp 转场 key 且目标 id 合法。
+# 供 Boss 的伤害溢出截断判断，避免触发源改成其它方式后残留 hp_ratio_below 造成软锁。
+func has_valid_hp_transition() -> bool:
+	if hp_ratio_below < 0.0:
+		return false
+	if not transition_keys.has(hp_transition_key):
+		return false
+	return get_transition_target_phase_id(hp_transition_key) >= 0
 
 
 # 把转场 key 映射为目标阶段 id。

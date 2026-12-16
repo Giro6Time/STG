@@ -4,6 +4,8 @@ extends Node
 signal phase_changed(active_phase: FlowPhase)
 signal phase_transition_started(phase_id: int)
 signal phase_transition_finished(phase_id: int)
+## 关机清理完成：宿主同步清空自己的阶段镜像状态（如 Boss.active_phase/current_phase）。
+signal shutdown_completed
 
 @export var phase_paths: Array[NodePath] = []
 @export var phase_container_path: NodePath = NodePath("../Phases")
@@ -14,11 +16,13 @@ var _pattern_owner: Node
 var _state_machine: StateMachine = StateMachine.new()
 var _phases: Array[FlowPhase] = []
 var _phase_elapsed: float = 0.0
+var _is_shutdown: bool = false
 
 
 # 收集阶段节点并启动宿主的第一个流程阶段。
 func setup(pattern_owner: Node) -> void:
 	_pattern_owner = pattern_owner
+	_is_shutdown = false
 	_phases = _get_configured_phases()
 	_state_machine.setup(_pattern_owner, _phases)
 	_connect_state_machine()
@@ -32,6 +36,11 @@ func setup(pattern_owner: Node) -> void:
 
 # 按阶段 id 查找目标阶段并请求状态机切换。
 func transition_to_phase_id(phase_id: int) -> bool:
+	# 关机后保持关闭：外部（例如预览面板/迟到事件）再请求切换也不能重新唤醒阶段机。
+	if _is_shutdown:
+		DebugState.debug_log("Flow phase machine is shutdown, ignore transition to %d" % phase_id, "Flow")
+		return false
+
 	for index in range(_phases.size()):
 		var phase: FlowPhase = _phases[index]
 		if phase.phase_id == phase_id:
@@ -49,17 +58,34 @@ func get_active_phase_id() -> int:
 	return active_phase.phase_id
 
 
+# 判断指定 id 的阶段是否已配置（供外部校验转场目标是否可达）。
+func has_phase_id(phase_id: int) -> bool:
+	for index in range(_phases.size()):
+		var phase: FlowPhase = _phases[index]
+		if phase != null and phase.phase_id == phase_id:
+			return true
+	return false
+
+
 # 让当前阶段执行退出逻辑，用于宿主死亡或清理。
 func shutdown() -> void:
+	# 幂等：重复 shutdown 直接返回，shutdown_completed 只代表一次生命周期结束事件。
+	if _is_shutdown:
+		return
+	_is_shutdown = true
 	var current_state: Object = _state_machine.get_current_state()
 	if current_state != null and current_state is FlowPhase:
 		var phase: FlowPhase = current_state as FlowPhase
 		phase.exit_state()
+	# 清空激活阶段，避免关机后 _process 继续驱动或外部误读旧阶段。
+	active_phase = null
+	_phase_elapsed = 0.0
+	shutdown_completed.emit()
 
 
 # 每帧更新当前阶段并检查是否满足转场条件。
 func _process(delta: float) -> void:
-	if active_phase == null:
+	if _is_shutdown or active_phase == null:
 		return
 
 	_phase_elapsed += delta

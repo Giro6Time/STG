@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="MusicSection" format=3]
+
+[ext_resource type="Script" path="res://Public/audio/music_part.gd" id="1_0v47i"]
+[ext_resource type="Script" path="res://Public/audio/music_layer.gd" id="2_75oya"]
+[ext_resource type="AudioStream" path="res://Art/Audio/BGM/EyeBoss/boss_main_base.ogg" id="3_3c32y"]
+[ext_resource type="AudioStream" path="res://Art/Audio/BGM/EyeBoss/boss_main_drums.ogg" id="4_ago3q"]
+[ext_resource type="Script" path="res://Public/audio/music_section.gd" id="5_4wmyx"]
+
+[sub_resource type="Resource" id="Resource_fkymg"]
+script = ExtResource("2_75oya")
+stream = ExtResource("3_3c32y")
+
+[sub_resource type="Resource" id="Resource_3wels"]
+script = ExtResource("2_75oya")
+layer_id = &"drums"
+stream = ExtResource("4_ago3q")
+
+[sub_resource type="Resource" id="Resource_euetr"]
+script = ExtResource("1_0v47i")
+layers = Array[ExtResource("2_75oya")]([SubResource("Resource_fkymg"), SubResource("Resource_3wels")])
+loop_start_seconds = 33.23076923076923
+
+[resource]
+script = ExtResource("5_4wmyx")
+section_name = &"boss_main"
+bpm = 130.0
+bar_beats = 4
+parts = Array[ExtResource("1_0v47i")]([SubResource("Resource_euetr")])

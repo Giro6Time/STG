@@ -64,11 +64,11 @@ func update_pattern(runtime_data: FlowPhaseRuntimeData) -> void:
 		_apply_evolution(round_index)
 		_emit_round(round_index, _get_timeline_vars())
 		if emitter.emission_mode == PatternEmitter.EmissionMode.STREAM:
-			emitter.emit_begin(_get_bullet_layer(), _get_bullet_scene(), _get_bullet_init_data(), origin)
+			emitter.emit_begin(get_bullet_layer(), _get_bullet_scene(), _get_bullet_init_data(), origin)
 			_streaming = true
 			emitter.emit_next_step()
 		else:
-			var spawned: Array[BulletBase] = emitter.emit_once(_get_bullet_layer(), _get_bullet_scene(), _get_bullet_init_data(), origin)
+			var spawned: Array[BulletBase] = emitter.emit_once(get_bullet_layer(), _get_bullet_scene(), _get_bullet_init_data(), origin)
 			_bind_sub_shapes(spawned)
 
 	# 套娃子 pattern 由 _process 独立驱动（跟随母弹位置），这里不再重复 tick
@@ -119,6 +119,7 @@ func _bind_sub_shapes(spawned: Array[BulletBase]) -> void:
 		inner.start_pattern(bullet)
 		# 绑定字典必须为同一实例（signal 回调按引用传递，has() 才生效）
 		var binding: Dictionary = {"bullet": bullet, "pattern": inner}
+		binding["consume_owner"] = sub_shape.consume_owner_on_complete
 		var callback := _on_sub_bullet_recycled.bind(binding)
 		binding["callback"] = callback
 		_sub_bindings.append(binding)
@@ -139,6 +140,10 @@ func _update_sub_patterns(runtime_data: FlowPhaseRuntimeData) -> void:
 			continue
 		inner.origin = bullet.global_position
 		inner.update_pattern(runtime_data)
+
+		# 内层发射完成即回收母弹：母弹当帧消失，看起来像"母弹变成子弹射出去"。
+		if bool(binding.get("consume_owner", false)) and inner.is_completed():
+			bullet.recycle()
 
 
 ## 母弹被回收（进对象池）时释放对应子 pattern。
@@ -166,13 +171,6 @@ func _get_timeline_vars() -> Dictionary:
 	if timeline is RepeatTimelineDriver:
 		return (timeline as RepeatTimelineDriver).get_vars()
 	return {}
-
-
-func _get_bullet_layer() -> BulletLayer:
-	var tree: SceneTree = get_tree()
-	if tree == null:
-		return null
-	return tree.get_first_node_in_group(BulletLayer.GROUP_NAME) as BulletLayer
 
 
 func _get_bullet_scene() -> PackedScene:

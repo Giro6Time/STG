@@ -9,6 +9,7 @@ enum DirectionMode {
 	AIM_PLAYER,
 	FIXED,
 	RANDOM_JITTER,
+	AIM_PLAYER_FROM_SPAWN,
 }
 
 @export var bullet_speed: float = 120.0
@@ -47,6 +48,9 @@ func _compute_direction(origin: Vector2, local_point: Vector2, tangent: Vector2)
 			direction = local_point
 		DirectionMode.AIM_PLAYER:
 			direction = _get_player_direction(origin)
+		DirectionMode.AIM_PLAYER_FROM_SPAWN:
+			# 以每颗弹自身的生成点为基准瞄准，区别于 AIM_PLAYER 的整轮平行。
+			direction = _get_player_direction(origin + local_point)
 		DirectionMode.FIXED:
 			direction = fixed_direction
 		DirectionMode.RANDOM_JITTER:
@@ -58,14 +62,14 @@ func _compute_direction(origin: Vector2, local_point: Vector2, tangent: Vector2)
 	return direction
 
 
-func _get_player_direction(origin: Vector2) -> Vector2:
+func _get_player_direction(from_position: Vector2) -> Vector2:
 	var tree := Engine.get_main_loop() as SceneTree
 	if tree == null:
 		return fallback_direction
 	var player := tree.get_first_node_in_group(PLAYER_GROUP) as Node2D
 	if player == null:
 		return fallback_direction
-	var delta: Vector2 = player.global_position - origin
+	var delta: Vector2 = player.global_position - from_position
 	if delta.length() <= 0.001:
 		return fallback_direction
 	return delta.normalized()
@@ -85,9 +89,7 @@ func spawn_bullet(
 		spawn_direction = fallback_direction
 
 	var init_data: Dictionary = base_init_data.duplicate()
-	init_data["velocity"] = spawn_direction.normalized()
-	init_data["speed"] = bullet_speed
-	init_data["acceleration"] = acceleration
+	init_data["direction"] = spawn_direction.normalized()
 	init_data["damage"] = damage
 	init_data["lifetime"] = bullet_lifetime
 

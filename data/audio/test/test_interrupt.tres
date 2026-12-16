@@ -1,7 +1,7 @@
-[gd_resource type="Resource" script_class="AudioSfxEvent" load_steps=3 format=3]
+[gd_resource type="Resource" script_class="AudioSfxEvent" format=3 uid="uid://cyyreqpmie01"]
 
-[ext_resource type="Script" path="res://Public/audio/audio_sfx_event.gd" id="1_script"]
-[ext_resource type="AudioStream" path="res://Art/Audio/Test/sfx_interrupt.wav" id="2_stream"]
+[ext_resource type="Script" uid="uid://m2a4hoeh00rc" path="res://Public/audio/audio_sfx_event.gd" id="1_script"]
+[ext_resource type="AudioStream" uid="uid://cnqqwf2ree0rg" path="res://Art/Audio/Test/sfx_interrupt.wav" id="2_stream"]
 
 [resource]
 script = ExtResource("1_script")

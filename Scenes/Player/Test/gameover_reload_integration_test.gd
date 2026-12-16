@@ -49,8 +49,7 @@ func _spawn_attacking_bullet(manager: Node2D) -> void:
 	var bullet: BulletBase = ENEMY_BULLET_SCENE.instantiate()
 	bullet.position = _player.position + Vector2(0, 80)
 	bullet.setup(null, bullet.position, {
-		"velocity": Vector2.UP,
-		"speed": 600.0,
+		"direction": Vector2.UP,
 		"collision_layer": CollisionLayers.ENEMY_BULLET,
 		"collision_mask": CollisionLayers.PLAYER
 	})
