@@ -70,6 +70,8 @@ func _run() -> void:
 	_check(boss.current_phase == 102, "点击 2NS 应进入过渡 Phase 102（实际 %d）" % boss.current_phase)
 	_check(await _wait_until(func() -> bool: return boss.current_phase == 3, 2.0), "过渡 102 应进入 2NS")
 	_check(background.get_theme_id() == ArenaBackground.THEME_DEFAULT, "2NS 背景应恢复默认")
+	_check(not boss.is_maw_form(), "切回 2NS 后裂口形态应复位为完整眼球")
+	_check((boss.get_sprite() as Sprite2D).texture == boss.phase1_texture, "切回 2NS 后贴图应恢复 phase1_texture")
 
 	_finish()
 

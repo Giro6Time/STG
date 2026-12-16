@@ -148,6 +148,9 @@ func _get_current_hp_transition_threshold() -> int:
 		return -1
 	if not active_phase.has_valid_hp_transition():
 		return -1
+	var target_phase_id: int = active_phase.get_transition_target_phase_id(active_phase.hp_transition_key)
+	if target_phase_id < 0 or phase_machine == null or not phase_machine.has_phase_id(target_phase_id):
+		return -1
 	# 与 FlowPhaseMachine 的 hp_ratio <= hp_ratio_below 判定对齐，加微小 epsilon 抵消浮点误差。
 	return int(floor(float(max_hp) * active_phase.hp_ratio_below + 0.0001))
 

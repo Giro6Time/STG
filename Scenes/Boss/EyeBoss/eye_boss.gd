@@ -43,6 +43,13 @@ func is_maw_form() -> bool:
 	return _is_maw_form
 
 
+# 仅预览工具使用：把裂口形态复位为完整眼球（正式流程不会回到早期阶段）。
+func reset_maw_form_for_preview() -> void:
+	_is_maw_form = false
+	if _eye_sprite != null and phase1_texture != null:
+		_eye_sprite.texture = phase1_texture
+
+
 # 揭示裂口形态：切换贴图，甩飞瞳孔并喷出血块粒子（由 2SC→3SC 裂口特效 Pattern 调用）。
 func reveal_maw_form() -> void:
 	if _is_maw_form:

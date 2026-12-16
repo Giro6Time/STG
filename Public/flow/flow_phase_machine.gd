@@ -58,6 +58,15 @@ func get_active_phase_id() -> int:
 	return active_phase.phase_id
 
 
+# 判断指定 id 的阶段是否已配置（供外部校验转场目标是否可达）。
+func has_phase_id(phase_id: int) -> bool:
+	for index in range(_phases.size()):
+		var phase: FlowPhase = _phases[index]
+		if phase != null and phase.phase_id == phase_id:
+			return true
+	return false
+
+
 # 让当前阶段执行退出逻辑，用于宿主死亡或清理。
 func shutdown() -> void:
 	_is_shutdown = true

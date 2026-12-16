@@ -50,6 +50,12 @@ func _switch_phase(phase_id: int) -> void:
 		_reload_scene()
 		return
 
+	# 从 3SC 裂口形态切回早期阶段预览前，先把形态复位为完整眼球。
+	if phase_id < 5 and _boss is EyeBoss:
+		var eye_boss: EyeBoss = _boss as EyeBoss
+		if eye_boss.is_maw_form():
+			eye_boss.reset_maw_form_for_preview()
+
 	var target_phase_id: int = int(PHASE_TO_TRANSITION_ID.get(phase_id, phase_id))
 	if not _boss.phase_machine.transition_to_phase_id(target_phase_id):
 		DebugState.debug_log("Manual phase switch failed: %d (target %d)" % [phase_id, target_phase_id], "Flow")
