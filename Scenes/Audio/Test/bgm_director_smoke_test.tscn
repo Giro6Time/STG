@@ -1,0 +1,6 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://Scenes/Audio/Test/bgm_director_smoke_test.gd" id="1_test"]
+
+[node name="BgmDirectorSmokeTest" type="Node"]
+script = ExtResource("1_test")
