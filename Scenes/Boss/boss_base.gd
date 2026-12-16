@@ -6,6 +6,9 @@ signal hp_changed(current_hp: int, max_hp: int)
 signal phase_changed(current_phase: int)
 signal phase_transition_started(current_phase: int)
 signal phase_transition_finished(current_phase: int)
+## 血量归零、死亡演出开始（供音乐淡出等收束表现监听）。
+signal death_started
+## 死亡演出结束、Boss 即将移除（BossSegment 完成与死亡台词监听此信号）。
 signal died
 signal entrance_finished
 
@@ -37,6 +40,9 @@ var current_phase: int = 0
 var active_phase: FlowPhase
 
 var _sprite: Node2D = null
+var _invulnerable: bool = false
+var _defeated: bool = false
+var _death_finished: bool = false
 
 
 # 初始化 Boss 血量、调试绘制、碰撞事件和阶段流程。
@@ -77,13 +83,54 @@ func get_sprite() -> Node2D:
 	return _sprite
 
 
+# 设置 Boss 是否处于无敌状态（转阶段过渡、死亡演出期间使用）。
+func set_invulnerable(value: bool) -> void:
+	if _defeated:
+		_invulnerable = true
+		return
+	_invulnerable = value
+
+
+# 返回 Boss 当前是否无敌。
+func is_invulnerable() -> bool:
+	return _invulnerable
+
+
+# 返回 Boss 是否已进入死亡流程（血量归零后为 true）。
+func is_defeated() -> bool:
+	return _defeated
+
+
+# 清场：清空所有敌方子弹，并移除除 Boss 自身以外的小怪/分身。
+# 玩家子弹不受影响；召唤物通过自身的 die() 走正常死亡回收。
+func clear_battlefield() -> void:
+	var layer := get_tree().get_first_node_in_group(BulletLayer.GROUP_NAME) as BulletLayer
+	if layer != null:
+		layer.clear_enemy_bullets()
+	else:
+		DebugState.debug_log("Boss: 找不到 bullet_layers，跳过清弹", "Boss")
+
+	for enemy in get_tree().get_nodes_in_group("enemies"):
+		if enemy == self:
+			continue
+		if is_instance_valid(enemy) and enemy.has_method("die"):
+			enemy.die()
+
+
 # 处理 Boss 受到伤害后的血量变化、UI 更新和死亡判定。
 func take_damage(damage: int) -> void:
-	if damage <= 0:
+	if damage <= 0 or _invulnerable or _defeated:
 		return
 
 	# 统一伤害入口，玩家子弹只需要调用 take_damage() 就能命中 Boss。
-	hp = max(hp - damage, 0)
+	# 非致命伤害在当前阶段的血量阈值处截断：一次只推进下一个阶段，溢出伤害不连跳；
+	# 致命伤害（hp <= 0）不受截断限制，仍直接进入死亡流程。
+	var new_hp: int = hp - damage
+	if new_hp > 0:
+		var threshold_hp: int = _get_current_hp_transition_threshold()
+		if threshold_hp > 0 and hp >= threshold_hp and new_hp < threshold_hp:
+			new_hp = threshold_hp
+	hp = max(new_hp, 0)
 	DebugState.debug_log("Boss hit: %d/%d (-%d)" % [hp, max_hp, damage], "Boss")
 
 	if health_bar != null:
@@ -95,12 +142,44 @@ func take_damage(damage: int) -> void:
 		die()
 
 
-# 关闭阶段流程并广播 Boss 死亡事件。
+# 返回当前玩法阶段的血量转场阈值（整数 HP）；无有效血量转场或处于过渡阶段时返回 -1。
+func _get_current_hp_transition_threshold() -> int:
+	if active_phase == null or active_phase.is_transition_phase:
+		return -1
+	if not active_phase.has_valid_hp_transition():
+		return -1
+	var target_phase_id: int = active_phase.get_transition_target_phase_id(active_phase.hp_transition_key)
+	if target_phase_id < 0 or phase_machine == null or not phase_machine.has_phase_id(target_phase_id):
+		return -1
+	# 与 FlowPhaseMachine 的 hp_ratio <= hp_ratio_below 判定对齐，加微小 epsilon 抵消浮点误差。
+	return int(floor(float(max_hp) * active_phase.hp_ratio_below + 0.0001))
+
+
+# 进入死亡流程：停火清场 → death_started → 播放死亡演出 → 演出结束后由 _finish_death 发 died。
 func die() -> void:
-	DebugState.debug_log("Boss destroyed", "Boss")
+	if _defeated:
+		return
+
+	_defeated = true
+	_invulnerable = true
 	if phase_machine != null:
 		phase_machine.shutdown()
+	clear_battlefield()
+	DebugState.debug_log("Boss destroyed", "Boss")
+	death_started.emit()
+	_start_death_sequence()
 
+
+# 死亡演出入口：基类默认立即死亡；子类可覆写为多帧演出（结束后调用 _finish_death）。
+func _start_death_sequence() -> void:
+	_finish_death()
+
+
+# 结束死亡流程：广播 died 并移除 Boss。只允许执行一次。
+func _finish_death() -> void:
+	if _death_finished:
+		return
+	_death_finished = true
 	died.emit()
 	queue_free()
 
@@ -139,6 +218,7 @@ func _connect_phase_machine() -> void:
 	var phase_changed_callback: Callable = Callable(self, "_on_phase_machine_phase_changed")
 	var transition_started_callback: Callable = Callable(self, "_on_phase_transition_started")
 	var transition_finished_callback: Callable = Callable(self, "_on_phase_transition_finished")
+	var shutdown_callback: Callable = Callable(self, "_on_phase_machine_shutdown_completed")
 
 	if not phase_machine.phase_changed.is_connected(phase_changed_callback):
 		phase_machine.phase_changed.connect(phase_changed_callback)
@@ -146,17 +226,29 @@ func _connect_phase_machine() -> void:
 		phase_machine.phase_transition_started.connect(transition_started_callback)
 	if not phase_machine.phase_transition_finished.is_connected(transition_finished_callback):
 		phase_machine.phase_transition_finished.connect(transition_finished_callback)
+	if not phase_machine.shutdown_completed.is_connected(shutdown_callback):
+		phase_machine.shutdown_completed.connect(shutdown_callback)
 
 
 # 同步当前阶段数据并更新血条阶段文字。
 func _on_phase_machine_phase_changed(phase: FlowPhase) -> void:
 	active_phase = phase
 	current_phase = phase.phase_id
+	# 过渡阶段关闭受击与接触伤害，回到玩法阶段后恢复。
+	set_invulnerable(phase.is_transition_phase)
 
 	if health_bar != null:
 		health_bar.set_phase_label(phase.get_phase_label())
 
 	phase_changed.emit(current_phase)
+
+
+# 阶段机关机后同步清空 Boss 侧阶段镜像，避免死亡/停止后仍暴露旧阶段状态。
+func _on_phase_machine_shutdown_completed() -> void:
+	active_phase = null
+	current_phase = 0
+	if health_bar != null:
+		health_bar.set_phase_label("已击败" if _defeated else "已停止")
 
 
 # 向外转发阶段切换开始事件。
@@ -169,8 +261,10 @@ func _on_phase_transition_finished(phase_id: int) -> void:
 	phase_transition_finished.emit(phase_id)
 
 
-# Boss 接触可受伤对象时造成碰撞伤害。
+# Boss 接触可受伤对象时造成碰撞伤害；转阶段无敌期间不造成伤害。
 func _on_body_entered(body: Node2D) -> void:
+	if _invulnerable or _defeated:
+		return
 	if body.has_method("take_damage"):
 		body.take_damage(contact_damage)
 

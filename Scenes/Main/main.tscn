@@ -7,10 +7,18 @@
 [ext_resource type="PackedScene" uid="uid://db7aeo3d78p70" path="res://Scenes/Message/message_layer.tscn" id="6_message_layer"]
 [ext_resource type="Script" uid="uid://bh1ru8gumlwbf" path="res://Scenes/Main/level_manager.gd" id="7_level_manager"]
 [ext_resource type="Resource" uid="uid://cirs3skkc0jkf" path="res://data/levels/level_eyeboss_test.tres" id="8_eye_level"]
+[ext_resource type="PackedScene" path="res://Scenes/Main/arena_background.tscn" id="9_arena_background"]
+[ext_resource type="Script" path="res://Scenes/Main/screen_shake_camera.gd" id="10_screen_shake"]
 
 [node name="Main" type="Node2D" unique_id=887430896]
 script = ExtResource("7_level_manager")
 level_definition = ExtResource("8_eye_level")
+
+[node name="ArenaBackground" parent="." instance=ExtResource("9_arena_background")]
+
+[node name="ScreenShakeCamera" type="Camera2D" parent="."]
+position = Vector2(320, 360)
+script = ExtResource("10_screen_shake")
 
 [node name="Player" parent="." unique_id=499312084 instance=ExtResource("1_1r6ip")]
 position = Vector2(315, 277)

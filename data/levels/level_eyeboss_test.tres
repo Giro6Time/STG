@@ -13,6 +13,7 @@ spawn_position = Vector2(316, 134)
 phase_message_ids = {
 2: &"eye_phase_2"
 }
+defeated_message_id = &"eye_defeated"
 music_flow_config = ExtResource("5_flow")
 phase_music_events = {
 2: &"drums_off"
