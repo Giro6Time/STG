@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="AudioSfxEvent" format=3 uid="uid://w3gxgb5e6jtn"]
+
+[ext_resource type="Script" uid="uid://m2a4hoeh00rc" path="res://Public/audio/audio_sfx_event.gd" id="1_script"]
+[ext_resource type="AudioStream" uid="uid://c7rdegp2qfqif" path="res://Art/Audio/Test/sfx_once_per_frame.wav" id="2_stream"]
+
+[resource]
+script = ExtResource("1_script")
+event_name = "test_once_per_frame"
+event_id = 5
+stream = ExtResource("2_stream")
+volume_db = -7.0
+use_2d_player = false
+once_per_frame = true

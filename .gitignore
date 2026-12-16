@@ -1,3 +1,18 @@
 # Godot 4+ specific ignores
 .godot/
 /android/
+.vscode/
+
+# Python 生成器临时产物
+__pycache__/
+
+# superpowers 工具产物（本地工作区归档，不进 git）
+# - .superpowers/sdd/ 等子代理任务简报/报告/临时产物
+# - docs/superpowers/ 实施计划与设计 spec（已归档到 C:\Users\31391\Documents\Godot-STG-归档\）
+.superpowers/
+docs/superpowers/
+
+# 玩家速度测试台（仅本地调试，不提交 GitHub）
+Scenes/Player/Test/player_speed_test.tscn
+Scenes/Player/Test/player_speed_test.gd
+Scenes/Player/Test/player_speed_test.gd.uid

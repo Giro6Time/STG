@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="LevelDefinition" format=3 uid="uid://cirs3skkc0jkf"]
+
+[ext_resource type="Script" uid="uid://blh7s8o73dnwn" path="res://Public/level/level_definition.gd" id="1_define"]
+[ext_resource type="Script" uid="uid://cdv3ajn13ngjk" path="res://Public/level/level_segment.gd" id="2_seg"]
+[ext_resource type="Script" uid="uid://bhb8i83lnmf4x" path="res://Public/level/boss_segment.gd" id="3_boss"]
+[ext_resource type="PackedScene" uid="uid://c82256dg1ggw0" path="res://Scenes/Boss/EyeBoss/eye_boss.tscn" id="4_eye_boss"]
+[ext_resource type="Resource" path="res://data/audio/boss/eye_boss_flow.tres" id="5_flow"]
+
+[sub_resource type="Resource" id="Resource_boss_seg"]
+script = ExtResource("3_boss")
+boss_scene = ExtResource("4_eye_boss")
+spawn_position = Vector2(316, 134)
+phase_message_ids = {
+2: &"eye_phase_2"
+}
+defeated_message_id = &"eye_defeated"
+music_flow_config = ExtResource("5_flow")
+phase_music_events = {
+2: &"drums_off"
+}
+type = "boss"
+start_delay = 0.5
+
+[resource]
+script = ExtResource("1_define")
+segments = Array[ExtResource("2_seg")]([SubResource("Resource_boss_seg")])

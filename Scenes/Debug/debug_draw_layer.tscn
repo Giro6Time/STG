@@ -1,0 +1,7 @@
+[gd_scene format=3 uid="uid://crmdexevnmv0e"]
+
+[ext_resource type="Script" uid="uid://vwgx0lbluyml" path="res://Scenes/Debug/debug_draw_layer.gd" id="1_debug_draw"]
+
+[node name="DebugDrawLayer" type="Node2D" unique_id=693309693]
+z_index = 4095
+script = ExtResource("1_debug_draw")

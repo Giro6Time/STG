@@ -1,0 +1,25 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://Scenes/Main/level_manager.gd" id="1_manager"]
+[ext_resource type="Resource" path="res://data/levels/level_eyeboss_test.tres" id="2_level"]
+[ext_resource type="PackedScene" path="res://Scenes/Main/arena_background.tscn" id="3_bg"]
+[ext_resource type="PackedScene" path="res://Scenes/Player/player.tscn" id="4_player"]
+[ext_resource type="PackedScene" path="res://Scenes/BulletLayer/bullet_layer.tscn" id="5_bullet"]
+[ext_resource type="PackedScene" path="res://Scenes/Message/message_layer.tscn" id="6_message"]
+[ext_resource type="Script" path="res://Scenes/Main/Test/boss_defeat_message_smoke_test.gd" id="7_test"]
+
+[node name="BossDefeatMessageTest" type="Node2D"]
+script = ExtResource("1_manager")
+level_definition = ExtResource("2_level")
+
+[node name="ArenaBackground" parent="." instance=ExtResource("3_bg")]
+
+[node name="Player" parent="." instance=ExtResource("4_player")]
+position = Vector2(315, 277)
+
+[node name="BulletLayer" parent="." instance=ExtResource("5_bullet")]
+
+[node name="MessageLayer" parent="." instance=ExtResource("6_message")]
+
+[node name="TestRunner" type="Node" parent="."]
+script = ExtResource("7_test")

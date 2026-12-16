@@ -1,0 +1,11 @@
+[gd_scene format=3 uid="uid://cx0qj3msgtest"]
+
+[ext_resource type="PackedScene" uid="uid://db7aeo3d78p70" path="res://Scenes/Message/message_layer.tscn" id="1_layer"]
+[ext_resource type="Script" uid="uid://bhndg7msgtest" path="res://Scenes/Message/message_test_runner.gd" id="2_runner"]
+
+[node name="MessageTest" type="Node2D" unique_id=1636755339]
+
+[node name="MessageLayer" parent="." unique_id=1092599123 instance=ExtResource("1_layer")]
+
+[node name="MessageTestRunner" type="Node" parent="." unique_id=1820687864]
+script = ExtResource("2_runner")
