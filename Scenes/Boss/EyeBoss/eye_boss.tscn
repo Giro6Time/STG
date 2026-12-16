@@ -285,12 +285,16 @@ transition_target_phase_ids = Array[int]([5])
 
 [node name="Sequence" type="Node" parent="Phases/Phase4To5Transition/Patterns"]
 script = ExtResource("14_action_sequence")
-entry_steps = Array[NodePath]([NodePath("ClearField"), NodePath("MawEffect"), NodePath("Reposition")])
+entry_steps = Array[NodePath]([NodePath("ClearField"), NodePath("SwitchBackground"), NodePath("MawEffect"), NodePath("Reposition")])
 required_for_phase_completion = true
 pattern_name = "Transition 2SC → 3SC"
 
 [node name="ClearField" type="Node" parent="Phases/Phase4To5Transition/Patterns/Sequence"]
 script = ExtResource("28_clear_field")
+
+[node name="SwitchBackground" type="Node" parent="Phases/Phase4To5Transition/Patterns/Sequence"]
+script = ExtResource("29_background_switch")
+theme_id = &"dark_red"
 
 [node name="MawEffect" type="Node" parent="Phases/Phase4To5Transition/Patterns/Sequence"]
 script = ExtResource("31_maw_effect")

@@ -45,6 +45,24 @@ func _run() -> void:
 	await get_tree().process_frame
 	_check(not boss.is_invulnerable(), "初始玩法阶段应为可受伤")
 
+	# 1b) 触发源替换后的配置陷阱：hp_ratio_below 仍 >=0 但未配置血量转场映射时，
+	#     伤害不应被旧阈值钳制（否则玩家打不掉血形成软锁）。
+	var active_ref: FlowPhase = boss.active_phase
+	var original_phase_id: int = boss.current_phase
+	var original_ratio: float = active_ref.hp_ratio_below
+	var original_keys: Array[String] = active_ref.transition_keys.duplicate()
+	active_ref.hp_ratio_below = 0.5
+	active_ref.transition_keys.clear()
+	active_ref.transition_keys.append("next")
+	boss.take_damage(60)
+	_check(boss.hp == 40, "未配置有效血量转场时不应钳制伤害（期望 40，实际 %d）" % boss.hp)
+	_check(boss.current_phase == original_phase_id, "未配置有效血量转场时不应切换阶段")
+	active_ref.hp_ratio_below = original_ratio
+	active_ref.transition_keys.clear()
+	for key in original_keys:
+		active_ref.transition_keys.append(key)
+	boss.hp = boss.max_hp
+
 	# 2) 清场：1 发敌弹 + 1 发玩家子弹 + 2 个小怪
 	var layer: BulletLayer = BULLET_LAYER_SCENE.instantiate() as BulletLayer
 	add_child(layer)

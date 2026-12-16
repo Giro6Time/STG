@@ -142,11 +142,11 @@ func take_damage(damage: int) -> void:
 		die()
 
 
-# 返回当前玩法阶段的血量转场阈值（整数 HP）；无血量转场或处于过渡阶段时返回 -1。
+# 返回当前玩法阶段的血量转场阈值（整数 HP）；无有效血量转场或处于过渡阶段时返回 -1。
 func _get_current_hp_transition_threshold() -> int:
 	if active_phase == null or active_phase.is_transition_phase:
 		return -1
-	if active_phase.hp_ratio_below < 0.0:
+	if not active_phase.has_valid_hp_transition():
 		return -1
 	# 与 FlowPhaseMachine 的 hp_ratio <= hp_ratio_below 判定对齐，加微小 epsilon 抵消浮点误差。
 	return int(floor(float(max_hp) * active_phase.hp_ratio_below + 0.0001))
