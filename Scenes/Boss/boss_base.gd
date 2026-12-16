@@ -37,6 +37,7 @@ var current_phase: int = 0
 var active_phase: FlowPhase
 
 var _sprite: Node2D = null
+var _invulnerable: bool = false
 
 
 # 初始化 Boss 血量、调试绘制、碰撞事件和阶段流程。
@@ -77,9 +78,35 @@ func get_sprite() -> Node2D:
 	return _sprite
 
 
+# 设置 Boss 是否处于无敌状态（转阶段过渡等演出期间使用）。
+func set_invulnerable(value: bool) -> void:
+	_invulnerable = value
+
+
+# 返回 Boss 当前是否无敌。
+func is_invulnerable() -> bool:
+	return _invulnerable
+
+
+# 清场：清空所有敌方子弹，并移除除 Boss 自身以外的小怪/分身。
+# 玩家子弹不受影响；召唤物通过自身的 die() 走正常死亡回收。
+func clear_battlefield() -> void:
+	var layer := get_tree().get_first_node_in_group(BulletLayer.GROUP_NAME) as BulletLayer
+	if layer != null:
+		layer.clear_enemy_bullets()
+	else:
+		DebugState.debug_log("Boss: 找不到 bullet_layers，跳过清弹", "Boss")
+
+	for enemy in get_tree().get_nodes_in_group("enemies"):
+		if enemy == self:
+			continue
+		if is_instance_valid(enemy) and enemy.has_method("die"):
+			enemy.die()
+
+
 # 处理 Boss 受到伤害后的血量变化、UI 更新和死亡判定。
 func take_damage(damage: int) -> void:
-	if damage <= 0:
+	if damage <= 0 or _invulnerable:
 		return
 
 	# 统一伤害入口，玩家子弹只需要调用 take_damage() 就能命中 Boss。
@@ -152,6 +179,8 @@ func _connect_phase_machine() -> void:
 func _on_phase_machine_phase_changed(phase: FlowPhase) -> void:
 	active_phase = phase
 	current_phase = phase.phase_id
+	# 过渡阶段关闭受击与接触伤害，回到玩法阶段后恢复。
+	set_invulnerable(phase.is_transition_phase)
 
 	if health_bar != null:
 		health_bar.set_phase_label(phase.get_phase_label())
@@ -169,8 +198,10 @@ func _on_phase_transition_finished(phase_id: int) -> void:
 	phase_transition_finished.emit(phase_id)
 
 
-# Boss 接触可受伤对象时造成碰撞伤害。
+# Boss 接触可受伤对象时造成碰撞伤害；转阶段无敌期间不造成伤害。
 func _on_body_entered(body: Node2D) -> void:
+	if _invulnerable:
+		return
 	if body.has_method("take_damage"):
 		body.take_damage(contact_damage)
 

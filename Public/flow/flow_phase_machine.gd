@@ -55,6 +55,9 @@ func shutdown() -> void:
 	if current_state != null and current_state is FlowPhase:
 		var phase: FlowPhase = current_state as FlowPhase
 		phase.exit_state()
+	# 清空激活阶段，避免关机后 _process 继续驱动或外部误读旧阶段。
+	active_phase = null
+	_phase_elapsed = 0.0
 
 
 # 每帧更新当前阶段并检查是否满足转场条件。

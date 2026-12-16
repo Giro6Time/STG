@@ -6,6 +6,8 @@ const NO_TRANSITION_KEY: String = ""
 @export var phase_id: int = 1
 @export var phase_name: String = ""
 @export var pattern_paths: Array[NodePath] = []
+## 是否为转阶段过渡阶段：期间 Boss 无敌、不造成接触伤害，只运行过渡表现 Pattern。
+@export var is_transition_phase: bool = false
 
 @export var auto_transition_after: float = -1.0
 @export var auto_transition_key: String = "next"
