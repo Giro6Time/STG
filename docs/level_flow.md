@@ -56,10 +56,18 @@
 
 段通过调用环境接口 `owner.mark_segment_finished()` 自报完成，LevelManager 置位 `_segment_finished` 后在当帧推进：
 
-- **BossSegment**：enter 后经基类 `start_delay`（`is_delay_elapsed()` 计时）延迟，到时 spawn Boss 并连接 `boss.died`；Boss 死亡 → `mark_segment_finished()`。Boss 战阻塞至 Boss 死亡。
+- **BossSegment**：enter 后经基类 `start_delay`（`is_delay_elapsed()` 计时）延迟，到时 spawn Boss 并连接 `boss.died`；Boss 死亡演出结束（`died`）→ `mark_segment_finished()`。Boss 战阻塞至 Boss 死亡演出结束。
 - **MinionWaveSegment**：update 每帧按 `spawn_interval` 生成敌人；全部生成且全部死亡 → `mark_segment_finished()`。
 
 两段都带"完成锁"（`_finished` flag + `exit_state` 断开连接）：段完成后迟到的完成信号被忽略，防止跨段污染。
+
+### Boss 死亡生命周期与消息
+
+- `Boss.death_started`：血量归零、死亡演出开始时发一次（停火、清场、`PhaseMachine.shutdown()` 已执行）。供音乐淡出等“战斗结束”收束表现监听。
+- `Boss.died`：死亡演出结束、Boss 即将 `queue_free()` 时发一次；`BossSegment` 以此完成本段，`LevelManager` 以此触发死亡台词。死亡演出期间 Boss 保持 `_defeated`/无敌，重复 `die()` 或 `take_damage()` 无效。
+- 基类 `Boss._start_death_sequence()` 默认立即调用 `_finish_death()`；子类（如 EyeBoss 的 `EyeBossDeathSequence`）可覆写为多帧演出，结束后再走 `_finish_death()`。
+- `BossSegment.defeated_message_id`：Boss 死亡演出结束（`died`）后要显示的单行消息 id（可选）；`LevelManager.register_boss(boss, phase_message_ids, defeated_message_id)` 接收并转发，与 `phase_message_ids` 类似由关卡配置驱动（EyeBoss 试玩关卡配为 `eye_defeated`）。
+- `Boss.phase_changed` 事件除了玩法阶段 id，也会在进入转阶段过渡 Phase 时广播过渡 id（101+），消息/音乐映射可按需要挂对应 id。
 
 ### 防死锁保障
 
