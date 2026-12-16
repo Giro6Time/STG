@@ -19,7 +19,8 @@ config/icon="res://icon.svg"
 
 DebugState="*res://Public/debug_state.gd"
 GrazeContext="*res://Public/graze_context.gd"
-AudioManager="*res://Scenes/Audio/audio_manager.tscn"
+SFXManager="*res://Scenes/Audio/sfx_manager.tscn"
+BgmDirector="*res://Scenes/Audio/bgm_director.gd"
 
 [display]
 

@@ -13,6 +13,12 @@ var _phase_message_ids: Dictionary = {}
 ## 当前 BossSegment 的死亡台词消息 id（died 后触发）。
 var _defeated_message_id: StringName = &""
 
+## 当前 BossSegment 的 BGM 流程与事件映射。
+var _music_flow_player: MusicFlowPlayer
+var _phase_music_events: Dictionary = {}
+var _battle_start_event: StringName = &"battle_start"
+var _boss_defeated_event: StringName = &"boss_defeated"
+
 var boss: Boss
 
 # 关卡段状态机：驱动段 enter/update/exit 生命周期。
@@ -24,6 +30,10 @@ var _segment_finished: bool = false
 
 # 按关卡配置装配：null 则警告并返回。构建段状态机后直接 start 第一个段。
 func _ready() -> void:
+	_music_flow_player = MusicFlowPlayer.new()
+	_music_flow_player.name = "MusicFlowPlayer"
+	add_child(_music_flow_player)
+
 	_connect_player_signals()
 
 	if level_definition == null:
@@ -134,13 +144,41 @@ func register_boss(boss_node: Boss, phase_message_ids: Dictionary, defeated_mess
 	_phase_message_ids = phase_message_ids
 	_defeated_message_id = defeated_message_id
 	boss.phase_changed.connect(_on_boss_phase_changed)
+	# 战斗结束（血量归零）就触发 BGM 收束；死亡演出结束（died）后才弹死亡台词。
+	boss.death_started.connect(_on_boss_death_started)
 	boss.died.connect(_on_boss_died)
 	# entrance_finished: 本次保留出口信号，接入真实解锁/演出留给演出 stage。
 
 
-# Boss 转阶段：若该阶段在 BossSegment 配置了消息，则通过 MessageController 发送。
+# 环境接口：BossSegment 生成 Boss 后启动当前段音乐流程。
+func start_music_flow(config: MusicFlowConfig, phase_events: Dictionary, battle_event: StringName, defeated_event: StringName) -> void:
+	_phase_music_events = phase_events.duplicate()
+	_battle_start_event = battle_event
+	_boss_defeated_event = defeated_event
+
+	if config == null:
+		if _music_flow_player != null:
+			_music_flow_player.config = null
+			_music_flow_player.stop(0.0)
+		else:
+			BgmDirector.stop(0.0)
+		return
+	if _music_flow_player == null:
+		return
+
+	_music_flow_player.config = config
+	_music_flow_player.start()
+	_music_flow_player.trigger(battle_event)
+
+
+# Boss 转阶段：先触发音乐事件，再处理消息。
 # 数据在关卡配置里，LevelManager 只是"转发"。
 func _on_boss_phase_changed(phase_id: int) -> void:
+	if _music_flow_player != null:
+		var music_event: String = str(_phase_music_events.get(phase_id, ""))
+		if not music_event.is_empty():
+			_music_flow_player.trigger(StringName(music_event))
+
 	var msg_id: String = str(_phase_message_ids.get(phase_id, ""))
 	if msg_id.is_empty():
 		return
@@ -148,7 +186,14 @@ func _on_boss_phase_changed(phase_id: int) -> void:
 	_show_message(StringName(msg_id))
 
 
-# Boss 死亡：死亡演出结束（died）后触发死亡台词；结算入口占位（掉物/恢复/flag 留演出 stage）。
+# Boss 战斗结束（血量归零/死亡演出开始）：触发 boss_defeated（配置决定淡出/停止）。
+func _on_boss_death_started() -> void:
+	if _music_flow_player != null:
+		_music_flow_player.trigger(_boss_defeated_event)
+	DebugState.debug_log("LevelManager: Boss 战斗结束，触发音乐收束", "Level")
+
+
+# Boss 死亡演出结束（died）：触发死亡台词；结算入口占位（掉物/恢复/flag 留演出 stage）。
 func _on_boss_died() -> void:
 	if not _defeated_message_id.is_empty():
 		_show_message(_defeated_message_id)
@@ -166,3 +211,9 @@ func _show_message(message_id: StringName) -> void:
 		return
 
 	controller.show_by_id(str(message_id))
+
+
+# 场景退出 / Game Over 重载时停止 autoload 的 BGM，避免跨场景残留。
+func _exit_tree() -> void:
+	if is_instance_valid(BgmDirector):
+		BgmDirector.stop(0.2)

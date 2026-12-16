@@ -13,6 +13,13 @@ extends LevelSegment
 @export var phase_message_ids: Dictionary = {}
 ## Boss 死亡演出结束后触发的单行消息 id（写入 messages_zh.json）。
 @export var defeated_message_id: StringName = &""
+## BGM 流程配置（可空；为空则不播 Boss 音乐）。
+@export var music_flow_config: MusicFlowConfig
+## 转阶段音乐事件映射：phase_id -> event name。
+@export var phase_music_events: Dictionary = {}
+## 开战/击败事件名（配置化，便于未来接 entrance_finished）。
+@export var battle_start_event: StringName = &"battle_start"
+@export var boss_defeated_event: StringName = &"boss_defeated"
 
 # 段运行时状态：Boss 是否已生成。
 var _spawned: bool = false
@@ -60,6 +67,8 @@ func update_state(delta: float) -> void:
 		_boss = boss
 		boss.set_summonable_enemy_scenes(summoned_enemy_scenes)
 		_owner.register_boss(boss, phase_message_ids, defeated_message_id)
+		if _owner.has_method("start_music_flow"):
+			_owner.start_music_flow(music_flow_config, phase_music_events, battle_start_event, boss_defeated_event)
 		# 段自己声明完成：Boss 死亡即本段结束。
 		boss.died.connect(_on_boss_finished)
 
