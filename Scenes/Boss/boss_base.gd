@@ -215,6 +215,7 @@ func _connect_phase_machine() -> void:
 	var phase_changed_callback: Callable = Callable(self, "_on_phase_machine_phase_changed")
 	var transition_started_callback: Callable = Callable(self, "_on_phase_transition_started")
 	var transition_finished_callback: Callable = Callable(self, "_on_phase_transition_finished")
+	var shutdown_callback: Callable = Callable(self, "_on_phase_machine_shutdown_completed")
 
 	if not phase_machine.phase_changed.is_connected(phase_changed_callback):
 		phase_machine.phase_changed.connect(phase_changed_callback)
@@ -222,6 +223,8 @@ func _connect_phase_machine() -> void:
 		phase_machine.phase_transition_started.connect(transition_started_callback)
 	if not phase_machine.phase_transition_finished.is_connected(transition_finished_callback):
 		phase_machine.phase_transition_finished.connect(transition_finished_callback)
+	if not phase_machine.shutdown_completed.is_connected(shutdown_callback):
+		phase_machine.shutdown_completed.connect(shutdown_callback)
 
 
 # 同步当前阶段数据并更新血条阶段文字。
@@ -235,6 +238,14 @@ func _on_phase_machine_phase_changed(phase: FlowPhase) -> void:
 		health_bar.set_phase_label(phase.get_phase_label())
 
 	phase_changed.emit(current_phase)
+
+
+# 阶段机关机后同步清空 Boss 侧阶段镜像，避免死亡/停止后仍暴露旧阶段状态。
+func _on_phase_machine_shutdown_completed() -> void:
+	active_phase = null
+	current_phase = 0
+	if health_bar != null:
+		health_bar.set_phase_label("已击败" if _defeated else "已停止")
 
 
 # 向外转发阶段切换开始事件。

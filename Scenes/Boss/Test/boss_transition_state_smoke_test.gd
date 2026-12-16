@@ -107,6 +107,8 @@ func _run() -> void:
 	boss.phase_machine.shutdown()
 	_check(boss.phase_machine.active_phase == null, "shutdown 后 active_phase 为 null")
 	_check(boss.phase_machine.get_active_phase_id() == 0, "shutdown 后 active_phase_id 为 0")
+	_check(boss.active_phase == null, "shutdown 后 Boss.active_phase 应同步清空")
+	_check(boss.current_phase == 0, "shutdown 后 Boss.current_phase 应同步归零")
 	await get_tree().create_timer(0.1).timeout
 	_check(boss.phase_machine.active_phase == null, "shutdown 后 PhaseMachine 不应继续驱动")
 
@@ -116,6 +118,12 @@ func _run() -> void:
 	_check(boss.phase_machine.active_phase == null, "shutdown 后调用切换不应复活 PhaseMachine")
 	await get_tree().create_timer(0.05).timeout
 	_check(boss.phase_machine.active_phase == null, "shutdown 后等待若干帧仍不应恢复推进")
+
+	# 5) setup 重新启用：关机契约不破坏重新初始化
+	boss.phase_machine.setup(boss)
+	_check(boss.phase_machine.active_phase != null, "重新 setup 后 active_phase 应恢复")
+	_check(boss.phase_machine.get_active_phase_id() == 0, "重新 setup 后应回到 boss_base 的第一个阶段 Intro（id 0）")
+	_check(boss.phase_machine.transition_to_phase_id(101), "重新 setup 后应允许切换阶段")
 
 	_finish()
 

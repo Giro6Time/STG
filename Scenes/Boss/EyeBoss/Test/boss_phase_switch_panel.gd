@@ -46,6 +46,13 @@ func _refresh_status() -> void:
 		_status_label.text = "Boss 未找到"
 		return
 
+	# 死亡演出期间状态栏显示已击败并禁用切阶段按钮，避免误点。
+	if _boss.is_defeated():
+		_status_label.text = "已击败    HP %d/%d" % [_boss.hp, _boss.max_hp]
+		for index in range(_phase_buttons.size()):
+			_phase_buttons[index].disabled = true
+		return
+
 	var phase_label: String = ""
 	if _boss.active_phase != null:
 		phase_label = _boss.active_phase.get_phase_label()

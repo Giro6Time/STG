@@ -4,6 +4,8 @@ extends Node
 signal phase_changed(active_phase: FlowPhase)
 signal phase_transition_started(phase_id: int)
 signal phase_transition_finished(phase_id: int)
+## 关机清理完成：宿主同步清空自己的阶段镜像状态（如 Boss.active_phase/current_phase）。
+signal shutdown_completed
 
 @export var phase_paths: Array[NodePath] = []
 @export var phase_container_path: NodePath = NodePath("../Phases")
@@ -66,6 +68,7 @@ func shutdown() -> void:
 	# 清空激活阶段，避免关机后 _process 继续驱动或外部误读旧阶段。
 	active_phase = null
 	_phase_elapsed = 0.0
+	shutdown_completed.emit()
 
 
 # 每帧更新当前阶段并检查是否满足转场条件。

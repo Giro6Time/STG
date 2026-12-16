@@ -147,7 +147,7 @@ Boss 的阶段切换演出（清场、归位、背景切换、阶段专属特效
 - **为什么这样拆**：过渡 Phase 本身就是一个 `FlowPhase`，复用状态机的进入/退出/退出清理；演出步骤由 Pattern 数据化编排，触发源只影响玩法阶段的配置，不需要为转阶段单独造一套管理器。
 - **约定**：
   - 过渡 Phase 设置 `is_transition_phase = true`，`phase_id` 使用 101+ 与玩法阶段 id（1、2、3…）区分（例如 EyeBoss：`Phase1(1) → 101 → Phase2(2) → 102 → … → 104 → Phase5(5)`）。
-  - 过渡 Phase 配 `auto_transition_when_patterns_completed = true`，用 `BossActionSequencePattern`（`required_for_phase_completion = true`，`entry_steps` 按顺序放步骤、`loop_steps` 留空）依次执行：清场（`BossClearFieldPattern`）→ 背景切换（`BossBackgroundSwitchPattern`）→ 归位（`BossRepositionMovement`，即使已在目标点也走满 duration）→ 阶段专属特效（如 EyeBoss 的 `BossMawEffectPattern`），全部完成后自动进入下一玩法阶段。
+  - 过渡 Phase 配 `auto_transition_when_patterns_completed = true`，用 `BossActionSequencePattern`（`required_for_phase_completion = true`，`entry_steps` 按顺序放步骤、`loop_steps` 留空）执行过渡步骤，顺序由各过渡 Phase 的 `entry_steps` 决定，常见组合为：清场（`BossClearFieldPattern`）→ 背景切换（按需，`BossBackgroundSwitchPattern`）→ 阶段专属特效（按需）→ 归位（`BossRepositionMovement`，即使已在目标点也走满 duration），全部完成后自动进入下一玩法阶段。例如 EyeBoss 的 101/102/103 为“清场 → 背景切换 → 归位”，104 为“清场 → 裂口特效（`BossMawEffectPattern`）→ 归位”（不切背景，且特效先于归位）。
 - **职责边界**：`Boss` 根据当前 `FlowPhase.is_transition_phase` 统一切换无敌与接触伤害；Pattern 只负责清场/背景/归位/特效，不直接改 Boss 受击状态。清场实现放在 `Boss.clear_battlefield()`，死亡流程复用同一入口。
 - **触发源可替换**：玩法阶段仍用 `FlowPhase` 现有配置（`hp_ratio_below`、`auto_transition_after`、`auto_transition_when_patterns_completed`）或外部调用 `transition_to_phase_id`；过渡 Phase 自身不读血量、不绑定触发方式。未来换驱动方式只改玩法阶段的转场配置（或外部调用点）。
 - **注意事项**：进入过渡 Phase 时 `Boss.phase_changed` 会广播过渡阶段 id（101+），按阶段 id 配置的消息/音乐事件既可以挂过渡 id（过渡开始时触发），也可以挂目标玩法阶段 id（归位结束后触发）。

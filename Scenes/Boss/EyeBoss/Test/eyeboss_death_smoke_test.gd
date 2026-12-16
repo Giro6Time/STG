@@ -78,6 +78,8 @@ func _run() -> void:
 	_check(boss.is_defeated(), "致命伤害后 is_defeated 应为 true")
 	_check(boss.is_invulnerable(), "死亡演出中应保持无敌")
 	_check(boss.phase_machine.active_phase == null, "死亡时 PhaseMachine 应已关机清空 active_phase")
+	_check(boss.active_phase == null, "死亡时 Boss.active_phase 应同步清空")
+	_check(boss.current_phase == 0, "死亡时 Boss.current_phase 应同步归零")
 	_check(_death_started_count == 1, "death_started 应立即发一次")
 	_check(_died_count == 0, "死亡演出结束前不应发 died")
 	_check(is_instance_valid(boss) and not boss.is_queued_for_deletion(), "演出期间 Boss 不应立即释放")
