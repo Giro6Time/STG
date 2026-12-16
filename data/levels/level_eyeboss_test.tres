@@ -12,6 +12,7 @@ spawn_position = Vector2(316, 134)
 phase_message_ids = {
 2: &"eye_phase_2"
 }
+defeated_message_id = &"eye_defeated"
 type = "boss"
 start_delay = 0.5
 

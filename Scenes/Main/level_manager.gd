@@ -10,6 +10,8 @@ class_name LevelManager
 
 ## 当前 BossSegment 的转阶段消息映射（phase_id -> message_id），由当前段配置而来。
 var _phase_message_ids: Dictionary = {}
+## 当前 BossSegment 的死亡台词消息 id（died 后触发）。
+var _defeated_message_id: StringName = &""
 
 var boss: Boss
 
@@ -127,9 +129,10 @@ func _on_player_game_over() -> void:
 
 
 # 环境接口：段执行时注册 Boss，供转阶段消息转发使用。
-func register_boss(boss_node: Boss, phase_message_ids: Dictionary) -> void:
+func register_boss(boss_node: Boss, phase_message_ids: Dictionary, defeated_message_id: StringName = &"") -> void:
 	boss = boss_node
 	_phase_message_ids = phase_message_ids
+	_defeated_message_id = defeated_message_id
 	boss.phase_changed.connect(_on_boss_phase_changed)
 	boss.died.connect(_on_boss_died)
 	# entrance_finished: 本次保留出口信号，接入真实解锁/演出留给演出 stage。
@@ -142,14 +145,24 @@ func _on_boss_phase_changed(phase_id: int) -> void:
 	if msg_id.is_empty():
 		return
 
-	var controller := get_tree().get_first_node_in_group(MessageController.GROUP_NAME) as MessageController
-	if controller == null:
-		DebugState.debug_log("LevelManager: 找不到 message_controllers，跳过消息 %s" % msg_id, "Level")
+	_show_message(StringName(msg_id))
+
+
+# Boss 死亡：死亡演出结束（died）后触发死亡台词；结算入口占位（掉物/恢复/flag 留演出 stage）。
+func _on_boss_died() -> void:
+	if not _defeated_message_id.is_empty():
+		_show_message(_defeated_message_id)
+	DebugState.debug_log("LevelManager: Boss 死亡，结算入口待接入", "Level")
+
+
+# 通过 MessageController 显示单行消息；数据在关卡配置里，LevelManager 只负责转发。
+func _show_message(message_id: StringName) -> void:
+	if message_id.is_empty():
 		return
 
-	controller.show_by_id(msg_id)
+	var controller := get_tree().get_first_node_in_group(MessageController.GROUP_NAME) as MessageController
+	if controller == null:
+		DebugState.debug_log("LevelManager: 找不到 message_controllers，跳过消息 %s" % str(message_id), "Level")
+		return
 
-
-# Boss 死亡：结算入口占位（掉物/恢复/flag 留演出 stage）。
-func _on_boss_died() -> void:
-	DebugState.debug_log("LevelManager: Boss 死亡，结算入口待接入", "Level")
+	controller.show_by_id(str(message_id))
