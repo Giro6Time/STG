@@ -123,7 +123,14 @@ func take_damage(damage: int) -> void:
 		return
 
 	# 统一伤害入口，玩家子弹只需要调用 take_damage() 就能命中 Boss。
-	hp = max(hp - damage, 0)
+	# 非致命伤害在当前阶段的血量阈值处截断：一次只推进下一个阶段，溢出伤害不连跳；
+	# 致命伤害（hp <= 0）不受截断限制，仍直接进入死亡流程。
+	var new_hp: int = hp - damage
+	if new_hp > 0:
+		var threshold_hp: int = _get_current_hp_transition_threshold()
+		if threshold_hp > 0 and hp >= threshold_hp and new_hp < threshold_hp:
+			new_hp = threshold_hp
+	hp = max(new_hp, 0)
 	DebugState.debug_log("Boss hit: %d/%d (-%d)" % [hp, max_hp, damage], "Boss")
 
 	if health_bar != null:
@@ -133,6 +140,16 @@ func take_damage(damage: int) -> void:
 
 	if hp <= 0:
 		die()
+
+
+# 返回当前玩法阶段的血量转场阈值（整数 HP）；无血量转场或处于过渡阶段时返回 -1。
+func _get_current_hp_transition_threshold() -> int:
+	if active_phase == null or active_phase.is_transition_phase:
+		return -1
+	if active_phase.hp_ratio_below < 0.0:
+		return -1
+	# 与 FlowPhaseMachine 的 hp_ratio <= hp_ratio_below 判定对齐，加微小 epsilon 抵消浮点误差。
+	return int(floor(float(max_hp) * active_phase.hp_ratio_below + 0.0001))
 
 
 # 进入死亡流程：停火清场 → death_started → 播放死亡演出 → 演出结束后由 _finish_death 发 died。

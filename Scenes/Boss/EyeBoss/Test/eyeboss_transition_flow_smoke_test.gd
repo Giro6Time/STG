@@ -47,6 +47,7 @@ func _run() -> void:
 		_finish()
 		return
 
+	var initial_rotation: float = boss.sprite_rotation_degrees
 	_check(boss.current_phase == 1, "初始阶段应为 1（1NS）")
 	_check(not boss.is_invulnerable(), "初始不应无敌")
 	_check(not boss.is_maw_form(), "初始不应是裂口形态")
@@ -95,13 +96,16 @@ func _run() -> void:
 	_check(_background.get_theme_id() == ArenaBackground.THEME_DARK_RED, "1SC 背景应保持暗红")
 	_check(boss.hp == hp_before, "过渡期间血量应保持不变")
 
-	# 4) HP 60%：1SC -> 2NS
-	boss.take_damage(boss.hp - 300)
-	_check(await _wait_until(func() -> bool: return boss.current_phase == 102, 1.0), "HP 60% 应进入过渡 Phase 102")
+	# 4) HP 60%：1SC -> 2NS（单次大伤害超过 60% 血线，验证溢出截断不连跳）
+	boss.take_damage(350)
+	_check(await _wait_until(func() -> bool: return boss.current_phase == 102, 1.0), "单次大伤害应进入过渡 Phase 102")
 	_check(boss.is_invulnerable(), "过渡 Phase 102 中应无敌")
 	_check(_background.get_theme_id() == ArenaBackground.THEME_DEFAULT, "进入 2NS 过渡时背景应恢复默认")
 	_check(await _wait_until(func() -> bool: return boss.current_phase == 3, 2.0), "过渡 102 应进入 Phase 3（2NS）")
 	_check(not boss.is_invulnerable(), "进入 2NS 后应恢复可受伤")
+	_check(boss.hp == 300, "非致命溢出伤害应截断在当前血线（期望 300，实际 %d）" % boss.hp)
+	await get_tree().create_timer(0.1).timeout
+	_check(boss.current_phase == 3, "截断后应停留在 2NS，不应自动连跳到下一过渡")
 	_check(not boss.is_maw_form(), "2NS 不应提前切换裂口形态")
 	_check((boss.get_sprite() as Sprite2D).texture == boss.phase1_texture, "2NS 贴图应仍为完整眼球")
 
@@ -127,6 +131,10 @@ func _run() -> void:
 	_check(boss.is_maw_form(), "3SC 应保持裂口形态")
 	_check(boss.hp == 100, "3SC 血量应为 100")
 	_check(boss.active_phase != null and boss.active_phase.get_phase_label() == "3SC", "当前阶段标签应为 3SC")
+	_check(
+		is_equal_approx(boss.sprite_rotation_degrees, initial_rotation),
+		"进入 3SC 时 Boss 旋转应回到初始朝向（实际 %f，期望 %f）" % [boss.sprite_rotation_degrees, initial_rotation]
+	)
 
 	_finish()
 

@@ -33,6 +33,7 @@ func _run() -> void:
 	await get_tree().process_frame
 
 	var sprite := boss.get_sprite() as Sprite2D
+	var initial_rotation: float = boss.sprite_rotation_degrees
 	_check(not boss.is_maw_form(), "初始不是裂口形态")
 	_check(sprite.texture == boss.phase1_texture, "初始贴图为 phase1_texture")
 
@@ -54,12 +55,20 @@ func _run() -> void:
 	pattern.update_pattern(d2)
 	_check(boss.is_maw_form(), "旋转结束后应切换为裂口形态")
 	_check(sprite.texture == boss.phase2_texture, "裂口形态贴图应为 phase2_texture")
+	_check(
+		is_equal_approx(boss.sprite_rotation_degrees, initial_rotation),
+		"揭示裂口时应回到初始朝向，实际 %f（期望 %f）" % [boss.sprite_rotation_degrees, initial_rotation]
+	)
 	_check(not pattern.is_completed(), "reveal_hold 未结束前 Pattern 不应完成")
 
 	var d3 := FlowPhaseRuntimeData.new()
 	d3.setup(boss, 0.03, 0.09)
 	pattern.update_pattern(d3)
 	_check(pattern.is_completed(), "reveal_hold 结束后 Pattern 应完成")
+	_check(
+		is_equal_approx(boss.sprite_rotation_degrees, initial_rotation),
+		"裂口揭示完成后应保持初始朝向"
+	)
 
 	# 中断恢复：未揭示前 stop_pattern 还原旋转角
 	boss.sprite_rotation_degrees = 0.0
@@ -74,7 +83,28 @@ func _run() -> void:
 	cancel_pattern.stop_pattern()
 	_check(is_zero_approx(boss.sprite_rotation_degrees), "停止后应还原初始旋转")
 
+	# 提前释放 Boss：脱离 Boss 的持续血块粒子也应被定时清理，不能无限发射残留。
+	var host := Node2D.new()
+	add_child(host)
+	var boss2: EyeBoss = EYE_BOSS_SCENE.instantiate() as EyeBoss
+	host.add_child(boss2)
+	await get_tree().process_frame
+	boss2.reveal_maw_form()
+	_check(_count_particles_under(host) >= 2, "揭示裂口应生成喷发与持续两组粒子")
+	boss2.queue_free()
+	await get_tree().process_frame
+	await get_tree().create_timer(1.8).timeout
+	_check(_count_particles_under(host) == 0, "Boss 提前释放后残留血块粒子仍应被清理")
+
 	_finish()
+
+
+func _count_particles_under(node: Node) -> int:
+	var count: int = 0
+	for child in node.get_children():
+		if child is CPUParticles2D:
+			count += 1
+	return count
 
 
 func _finish() -> void:

@@ -110,6 +110,13 @@ func _run() -> void:
 	await get_tree().create_timer(0.1).timeout
 	_check(boss.phase_machine.active_phase == null, "shutdown 后 PhaseMachine 不应继续驱动")
 
+	# 关机应保持：再次请求切换阶段不能唤醒 PhaseMachine（例如死亡演出期间点预览面板）。
+	var revived: bool = boss.phase_machine.transition_to_phase_id(101)
+	_check(not revived, "shutdown 后 transition_to_phase_id 应返回 false")
+	_check(boss.phase_machine.active_phase == null, "shutdown 后调用切换不应复活 PhaseMachine")
+	await get_tree().create_timer(0.05).timeout
+	_check(boss.phase_machine.active_phase == null, "shutdown 后等待若干帧仍不应恢复推进")
+
 	_finish()
 
 

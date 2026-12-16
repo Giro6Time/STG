@@ -50,6 +50,9 @@ func update_pattern(runtime_data: FlowPhaseRuntimeData) -> void:
 		_eye_boss.sprite_rotation_degrees += spin_speed_degrees * runtime_data.delta
 		if _elapsed >= spin_duration:
 			_revealed = true
+			# 旋转收尾：甩掉瞳孔、切换裂口形态的同一帧回到初始朝向，避免二阶段歪着出现，
+			# 也避免后续 3SC 的 FrenzyDash 把残余旋转当作默认朝向。
+			_eye_boss.sprite_rotation_degrees = _initial_rotation_degrees
 			_eye_boss.reveal_maw_form()
 
 	if _elapsed >= spin_duration + reveal_hold_duration:
@@ -57,8 +60,8 @@ func update_pattern(runtime_data: FlowPhaseRuntimeData) -> void:
 
 
 func stop_pattern() -> void:
-	# 被中断（例如转阶段期间死亡）且尚未揭示时还原旋转角，避免 Boss 歪着离场。
-	if _eye_boss != null and is_instance_valid(_eye_boss) and not _revealed:
+	# 无论是否已揭示（含死亡提前中断）都还原初始旋转角，保证 Boss 离场/复活时朝向标准。
+	if _eye_boss != null and is_instance_valid(_eye_boss):
 		_eye_boss.sprite_rotation_degrees = _initial_rotation_degrees
 
 	_eye_boss = null

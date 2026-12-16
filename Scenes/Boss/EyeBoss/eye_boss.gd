@@ -97,7 +97,7 @@ func _attach_world_effect(effect: Node2D) -> void:
 
 
 # 延时释放脱离 Boss 的特效节点，避免粒子残留泄漏。
+# 定时器回调直接绑定到 effect 自身而不是 Boss 协程：即使 Boss 在延时期间被提前释放，
+# 定时器仍会释放独立挂在场景父节点上的持续粒子（effect 先被释放时信号连接会自动失效）。
 func _free_effect_later(effect: Node, delay: float) -> void:
-	await get_tree().create_timer(delay).timeout
-	if is_instance_valid(effect):
-		effect.queue_free()
+	get_tree().create_timer(delay).timeout.connect(effect.queue_free)
