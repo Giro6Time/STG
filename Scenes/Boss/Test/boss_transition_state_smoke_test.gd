@@ -23,6 +23,7 @@ var _failures: Array[String] = []
 var _check_count: int = 0
 var _finished: bool = false
 var _frame_count: int = 0
+var _shutdown_completed_count: int = 0
 
 
 func _ready() -> void:
@@ -141,8 +142,11 @@ func _run() -> void:
 	boss._on_body_entered(dummy)
 	_check(dummy.damage_taken == boss.contact_damage, "玩法阶段接触伤害应恢复")
 
-	# 4) shutdown 清理
+	# 4) shutdown 清理（含幂等：重复 shutdown 只广播一次 shutdown_completed）
+	boss.phase_machine.shutdown_completed.connect(_on_shutdown_completed)
 	boss.phase_machine.shutdown()
+	boss.phase_machine.shutdown()
+	_check(_shutdown_completed_count == 1, "重复 shutdown 只应广播一次 shutdown_completed（实际 %d）" % _shutdown_completed_count)
 	_check(boss.phase_machine.active_phase == null, "shutdown 后 active_phase 为 null")
 	_check(boss.phase_machine.get_active_phase_id() == 0, "shutdown 后 active_phase_id 为 0")
 	_check(boss.active_phase == null, "shutdown 后 Boss.active_phase 应同步清空")
@@ -164,6 +168,10 @@ func _run() -> void:
 	_check(boss.phase_machine.transition_to_phase_id(101), "重新 setup 后应允许切换阶段")
 
 	_finish()
+
+
+func _on_shutdown_completed() -> void:
+	_shutdown_completed_count += 1
 
 
 func _count_enemy_bullets(layer: BulletLayer) -> int:

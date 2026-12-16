@@ -83,17 +83,35 @@ func _run() -> void:
 	cancel_pattern.stop_pattern()
 	_check(is_zero_approx(boss.sprite_rotation_degrees), "停止后应还原初始旋转")
 
-	# 提前释放 Boss：脱离 Boss 的持续血块粒子也应被定时清理，不能无限发射残留。
+	# 提前释放 Boss + 非单位父节点变换：
+	# 1) 瞳孔甩飞动画应使用全局坐标（父节点有缩放/旋转时仍按世界方向飞出）；
+	# 2) 脱离 Boss 的持续血块粒子也应被定时清理，不能无限发射残留。
 	var host := Node2D.new()
+	host.position = Vector2(100.0, 50.0)
+	host.scale = Vector2(2.0, 2.0)
 	add_child(host)
 	var boss2: EyeBoss = EYE_BOSS_SCENE.instantiate() as EyeBoss
+	boss2.position = Vector2(120.0, 90.0)
 	host.add_child(boss2)
 	await get_tree().process_frame
 	boss2.reveal_maw_form()
 	_check(_count_particles_under(host) >= 2, "揭示裂口应生成喷发与持续两组粒子")
+	var pupil := _find_pupil_under(host)
+	_check(pupil != null, "揭示裂口应生成瞳孔甩飞物")
+	if pupil != null:
+		_check(
+			pupil.global_position.is_equal_approx(boss2.global_position),
+			"瞳孔应从 Boss 当前全局位置出发"
+		)
+		await get_tree().create_timer(0.3).timeout
+		var traveled: float = pupil.global_position.distance_to(boss2.global_position)
+		_check(
+			traveled > 100.0 and traveled <= 270.0,
+			"非单位父节点变换下瞳孔应按世界位移飞出（0.3s 距离 %.1f）" % traveled
+		)
 	boss2.queue_free()
 	await get_tree().process_frame
-	await get_tree().create_timer(1.8).timeout
+	await get_tree().create_timer(1.6).timeout
 	_check(_count_particles_under(host) == 0, "Boss 提前释放后残留血块粒子仍应被清理")
 
 	_finish()
@@ -105,6 +123,13 @@ func _count_particles_under(node: Node) -> int:
 		if child is CPUParticles2D:
 			count += 1
 	return count
+
+
+func _find_pupil_under(node: Node) -> Sprite2D:
+	for child in node.get_children():
+		if child is Sprite2D:
+			return child as Sprite2D
+	return null
 
 
 func _finish() -> void:

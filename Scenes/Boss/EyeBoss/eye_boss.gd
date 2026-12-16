@@ -69,16 +69,22 @@ func _spawn_pupil_fling() -> void:
 	pupil.texture = EyeBossVfx.create_pupil_texture()
 	pupil.scale = Vector2(0.55, 0.55)
 	effect_parent.add_child(pupil)
-	if pupil.get_parent() is Node2D and effect_parent is Node2D:
-		(pupil as Node2D).global_position = global_position
-	else:
-		pupil.position = global_position
 
+	# 起点与目标统一在世界坐标计算；父节点是 Node2D 时直接 Tween global_position，
+	# 不依赖父节点的 Transform 恰好为单位变换（缩放/旋转下仍按世界方向飞出）。
+	var world_start: Vector2 = global_position
 	var facing: float = deg_to_rad(sprite_rotation_degrees + sprite_rotation_offset_degrees)
 	var fling_direction: Vector2 = Vector2.RIGHT.rotated(facing).rotated(deg_to_rad(-25.0))
-	var target_position: Vector2 = pupil.position + fling_direction.normalized() * 260.0 + Vector2(0.0, -40.0)
+	var world_target: Vector2 = world_start + fling_direction.normalized() * 260.0 + Vector2(0.0, -40.0)
+	var use_global_position: bool = effect_parent is Node2D
+
 	var tween := pupil.create_tween().set_parallel(true)
-	tween.tween_property(pupil, "position", target_position, 0.55).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	if use_global_position:
+		(pupil as Node2D).global_position = world_start
+		tween.tween_property(pupil, "global_position", world_target, 0.55).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	else:
+		pupil.position = world_start
+		tween.tween_property(pupil, "position", world_target, 0.55).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	tween.tween_property(pupil, "rotation", TAU * 1.5, 0.55)
 	tween.tween_property(pupil, "modulate:a", 0.0, 0.55).set_ease(Tween.EASE_IN)
 	tween.chain().tween_callback(pupil.queue_free)

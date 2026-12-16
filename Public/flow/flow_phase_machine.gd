@@ -69,6 +69,9 @@ func has_phase_id(phase_id: int) -> bool:
 
 # 让当前阶段执行退出逻辑，用于宿主死亡或清理。
 func shutdown() -> void:
+	# 幂等：重复 shutdown 直接返回，shutdown_completed 只代表一次生命周期结束事件。
+	if _is_shutdown:
+		return
 	_is_shutdown = true
 	var current_state: Object = _state_machine.get_current_state()
 	if current_state != null and current_state is FlowPhase:
