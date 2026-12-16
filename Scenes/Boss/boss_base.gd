@@ -11,6 +11,8 @@ signal death_started
 ## 死亡演出结束、Boss 即将移除（BossSegment 完成与死亡台词监听此信号）。
 signal died
 signal entrance_finished
+## Boss 场景内 BossExternalEventPattern 触发的演出/表现事件转发（如转阶段表现意图）。
+signal external_event_requested(event_name: String, payload: Dictionary)
 
 @export var max_hp: int = 100
 @export var contact_damage: int = 1
@@ -65,6 +67,7 @@ func _ready() -> void:
 		health_bar.set_hp(hp, max_hp)
 
 	_connect_phase_machine()
+	_forward_external_events()
 	hp_changed.emit(hp, max_hp)
 	phase_machine.setup(self)
 
@@ -241,6 +244,22 @@ func _on_phase_machine_phase_changed(phase: FlowPhase) -> void:
 		health_bar.set_phase_label(phase.get_phase_label())
 
 	phase_changed.emit(current_phase)
+
+
+# 收集并转发场景内所有 BossExternalEventPattern 的事件到 Boss 对外信号，
+# 保持“Boss 只发事件，表现层决定如何演出”的边界。需在 phase_machine.setup 之前调用，
+# 避免首个阶段立即触发的外部事件被漏接。
+func _forward_external_events() -> void:
+	for child in find_children("*", "", true, false):
+		if child is BossExternalEventPattern:
+			var pattern: BossExternalEventPattern = child as BossExternalEventPattern
+			var callback: Callable = Callable(self, "_on_pattern_external_event")
+			if not pattern.external_event_requested.is_connected(callback):
+				pattern.external_event_requested.connect(callback)
+
+
+func _on_pattern_external_event(event_name: String, payload: Dictionary, _pattern: FlowPattern) -> void:
+	external_event_requested.emit(event_name, payload)
 
 
 # 阶段机关机后同步清空 Boss 侧阶段镜像，避免死亡/停止后仍暴露旧阶段状态。

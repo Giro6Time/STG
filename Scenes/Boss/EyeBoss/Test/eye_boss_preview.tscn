@@ -6,6 +6,7 @@
 [ext_resource type="Script" uid="uid://bwn8poodir4gg" path="res://Scenes/Boss/EyeBoss/Test/boss_phase_switch_panel.gd" id="4_phase_panel"]
 [ext_resource type="PackedScene" path="res://Scenes/Main/arena_background.tscn" id="5_arena_background"]
 [ext_resource type="Script" path="res://Scenes/Main/screen_shake_camera.gd" id="6_screen_shake"]
+[ext_resource type="Script" path="res://Scenes/Main/stage_presentation.gd" id="7_stage_presentation"]
 
 [node name="EyeBossPreview" type="Node2D" unique_id=970159736]
 
@@ -23,6 +24,10 @@ script = ExtResource("3_mock_player")
 
 [node name="EyeBoss" parent="." unique_id=2066453223 instance=ExtResource("2_eye_boss")]
 position = Vector2(320, 120)
+
+[node name="StagePresentation" type="Node" parent="."]
+script = ExtResource("7_stage_presentation")
+boss_path = NodePath("../EyeBoss")
 
 [node name="PhaseSwitchPanel" type="CanvasLayer" parent="." unique_id=1628928347]
 script = ExtResource("4_phase_panel")

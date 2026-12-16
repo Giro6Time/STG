@@ -1,6 +1,6 @@
 extends Node
 
-# 转场表现 Pattern 冒烟测试：背景节点/切换、归位移动、清场 Pattern。
+# 转场表现冒烟测试：背景节点/外部事件驱动、归位移动、清场 Pattern、Boss 外部事件转发。
 # 遵循双层防挂死：脚本内帧计数硬超时 + 引擎级 --quit-after。
 
 const ARENA_BACKGROUND_SCENE: PackedScene = preload("res://Scenes/Main/arena_background.tscn")
@@ -15,6 +15,8 @@ var _failures: Array[String] = []
 var _check_count: int = 0
 var _finished: bool = false
 var _frame_count: int = 0
+var _received_event_name: String = ""
+var _received_payload: Dictionary = {}
 
 
 func _ready() -> void:
@@ -44,17 +46,25 @@ func _run() -> void:
 	bg.set_background_theme(ArenaBackground.THEME_DEFAULT, 0.0)
 	_check(bg.color.is_equal_approx(bg.default_color), "0 秒切换立即恢复默认色")
 
-	# B. BossBackgroundSwitchPattern
-	var owner_node := Node2D.new()
-	add_child(owner_node)
-	var bg_pattern := BossBackgroundSwitchPattern.new()
-	add_child(bg_pattern)
-	bg_pattern.theme_id = ArenaBackground.THEME_DARK_RED
-	bg_pattern.start_pattern(owner_node)
-	_check(bg_pattern.is_completed(), "背景切换 Pattern 应立即完成")
-	_check(bg.get_theme_id() == ArenaBackground.THEME_DARK_RED, "背景 Pattern 应切换暗红")
+	# B. StagePresentation 消费 Boss 外部事件切换背景
+	var presentation := StagePresentation.new()
+	add_child(presentation)
+	presentation.handle_boss_external_event("phase_transition_presentation", {
+		"target_phase": 2,
+		"background_theme": "dark_red"
+	})
+	_check(bg.get_theme_id() == ArenaBackground.THEME_DARK_RED, "阶段表现事件应切换暗红背景")
+	presentation.handle_boss_external_event("phase_transition_presentation", {
+		"target_phase": 3,
+		"background_theme": "default"
+	})
+	_check(bg.get_theme_id() == ArenaBackground.THEME_DEFAULT, "阶段表现事件应恢复默认背景")
+	presentation.handle_boss_external_event("unknown_event", {})
+	_check(bg.get_theme_id() == ArenaBackground.THEME_DEFAULT, "未识别事件不应影响当前背景")
 
 	# C. BossRepositionMovement（固定时长 + smoothstep）
+	var owner_node := Node2D.new()
+	add_child(owner_node)
 	owner_node.global_position = Vector2(100, 100)
 	var move := BossRepositionMovement.new()
 	add_child(move)
@@ -122,7 +132,27 @@ func _run() -> void:
 	)
 	_check(get_tree().get_nodes_in_group("enemies").size() == 1, "清场 Pattern 清掉小怪且保留 Boss")
 
+	# F. Boss 转发 BossExternalEventPattern 的外部事件到 Boss 对外信号
+	var event_boss: Boss = BOSS_SCENE.instantiate() as Boss
+	var external_pattern := BossExternalEventPattern.new()
+	external_pattern.event_name = "test_event"
+	external_pattern.payload = {"value": 7}
+	external_pattern.complete_on_request = true
+	event_boss.add_child(external_pattern)
+	event_boss.external_event_requested.connect(_on_test_boss_external_event)
+	add_child(event_boss)
+	await get_tree().process_frame
+	external_pattern.start_pattern(event_boss)
+	_check(_received_event_name == "test_event", "Boss 应转发外部事件名")
+	_check(int(_received_payload.get("value", -1)) == 7, "Boss 应转发外部事件 payload")
+	_check(external_pattern.is_completed(), "complete_on_request 的外部事件 Pattern 应立即完成")
+
 	_finish()
+
+
+func _on_test_boss_external_event(event_name: String, payload: Dictionary) -> void:
+	_received_event_name = event_name
+	_received_payload = payload
 
 
 func _count_enemy_bullets(layer: BulletLayer) -> int:

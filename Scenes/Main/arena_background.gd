@@ -2,7 +2,7 @@ class_name ArenaBackground
 extends ColorRect
 
 # 竞技场背景色层：按阶段切换主题（默认底色 / SC 阶段暗红），支持淡入。
-# 由 BossBackgroundSwitchPattern 通过 group 查找并驱动，Boss 本身不持有背景引用。
+# 由 StagePresentation 消费 Boss 外部事件后通过 group 查找并驱动，Boss 本身不持有背景引用。
 
 const GROUP_NAME: String = "arena_backgrounds"
 const THEME_DEFAULT: StringName = &"default"

@@ -27,7 +27,7 @@
 [ext_resource type="Texture2D" uid="uid://duingsjju8qv0" path="res://Art/EyeBoss/eye_boss_phase2.png" id="26_phase2_texture"]
 [ext_resource type="Resource" uid="uid://dodkabhxmasn6" path="res://data/danmaku_tests/2ns_twin_aimed.tres" id="27_2ns_twin"]
 [ext_resource type="Script" path="res://Scenes/Boss/patterns/presentation/boss_clear_field_pattern.gd" id="28_clear_field"]
-[ext_resource type="Script" path="res://Scenes/Boss/patterns/presentation/boss_background_switch_pattern.gd" id="29_background_switch"]
+[ext_resource type="Script" path="res://Scenes/Boss/patterns/boss_external_event_pattern.gd" id="29_external_event"]
 [ext_resource type="Script" path="res://Scenes/Boss/patterns/movement/boss_reposition_movement.gd" id="30_reposition"]
 [ext_resource type="Script" path="res://Scenes/Boss/EyeBoss/patterns/presentation/boss_maw_effect_pattern.gd" id="31_maw_effect"]
 [ext_resource type="Script" path="res://Scenes/Boss/EyeBoss/eye_boss_death_sequence.gd" id="32_death_sequence"]
@@ -99,16 +99,22 @@ transition_target_phase_ids = Array[int]([2])
 
 [node name="Sequence" type="Node" parent="Phases/Phase1To2Transition/Patterns"]
 script = ExtResource("14_action_sequence")
-entry_steps = Array[NodePath]([NodePath("ClearField"), NodePath("SwitchBackground"), NodePath("Reposition")])
+entry_steps = Array[NodePath]([NodePath("ClearField"), NodePath("PresentationEvent"), NodePath("Reposition")])
 required_for_phase_completion = true
 pattern_name = "Transition 1NS → 1SC"
 
 [node name="ClearField" type="Node" parent="Phases/Phase1To2Transition/Patterns/Sequence"]
 script = ExtResource("28_clear_field")
 
-[node name="SwitchBackground" type="Node" parent="Phases/Phase1To2Transition/Patterns/Sequence"]
-script = ExtResource("29_background_switch")
-theme_id = &"dark_red"
+[node name="PresentationEvent" type="Node" parent="Phases/Phase1To2Transition/Patterns/Sequence"]
+script = ExtResource("29_external_event")
+event_name = "phase_transition_presentation"
+payload = {
+"background_theme": "dark_red",
+"target_phase": 2
+}
+complete_on_request = true
+pattern_name = "Transition 1NS → 1SC Presentation"
 
 [node name="Reposition" type="Node" parent="Phases/Phase1To2Transition/Patterns/Sequence"]
 script = ExtResource("30_reposition")
@@ -163,16 +169,22 @@ transition_target_phase_ids = Array[int]([3])
 
 [node name="Sequence" type="Node" parent="Phases/Phase2To3Transition/Patterns"]
 script = ExtResource("14_action_sequence")
-entry_steps = Array[NodePath]([NodePath("ClearField"), NodePath("SwitchBackground"), NodePath("Reposition")])
+entry_steps = Array[NodePath]([NodePath("ClearField"), NodePath("PresentationEvent"), NodePath("Reposition")])
 required_for_phase_completion = true
 pattern_name = "Transition 1SC → 2NS"
 
 [node name="ClearField" type="Node" parent="Phases/Phase2To3Transition/Patterns/Sequence"]
 script = ExtResource("28_clear_field")
 
-[node name="SwitchBackground" type="Node" parent="Phases/Phase2To3Transition/Patterns/Sequence"]
-script = ExtResource("29_background_switch")
-theme_id = &"default"
+[node name="PresentationEvent" type="Node" parent="Phases/Phase2To3Transition/Patterns/Sequence"]
+script = ExtResource("29_external_event")
+event_name = "phase_transition_presentation"
+payload = {
+"background_theme": "default",
+"target_phase": 3
+}
+complete_on_request = true
+pattern_name = "Transition 1SC → 2NS Presentation"
 
 [node name="Reposition" type="Node" parent="Phases/Phase2To3Transition/Patterns/Sequence"]
 script = ExtResource("30_reposition")
@@ -229,16 +241,22 @@ transition_target_phase_ids = Array[int]([4])
 
 [node name="Sequence" type="Node" parent="Phases/Phase3To4Transition/Patterns"]
 script = ExtResource("14_action_sequence")
-entry_steps = Array[NodePath]([NodePath("ClearField"), NodePath("SwitchBackground"), NodePath("Reposition")])
+entry_steps = Array[NodePath]([NodePath("ClearField"), NodePath("PresentationEvent"), NodePath("Reposition")])
 required_for_phase_completion = true
 pattern_name = "Transition 2NS → 2SC"
 
 [node name="ClearField" type="Node" parent="Phases/Phase3To4Transition/Patterns/Sequence"]
 script = ExtResource("28_clear_field")
 
-[node name="SwitchBackground" type="Node" parent="Phases/Phase3To4Transition/Patterns/Sequence"]
-script = ExtResource("29_background_switch")
-theme_id = &"dark_red"
+[node name="PresentationEvent" type="Node" parent="Phases/Phase3To4Transition/Patterns/Sequence"]
+script = ExtResource("29_external_event")
+event_name = "phase_transition_presentation"
+payload = {
+"background_theme": "dark_red",
+"target_phase": 4
+}
+complete_on_request = true
+pattern_name = "Transition 2NS → 2SC Presentation"
 
 [node name="Reposition" type="Node" parent="Phases/Phase3To4Transition/Patterns/Sequence"]
 script = ExtResource("30_reposition")
@@ -285,16 +303,22 @@ transition_target_phase_ids = Array[int]([5])
 
 [node name="Sequence" type="Node" parent="Phases/Phase4To5Transition/Patterns"]
 script = ExtResource("14_action_sequence")
-entry_steps = Array[NodePath]([NodePath("ClearField"), NodePath("SwitchBackground"), NodePath("MawEffect"), NodePath("Reposition")])
+entry_steps = Array[NodePath]([NodePath("ClearField"), NodePath("PresentationEvent"), NodePath("MawEffect"), NodePath("Reposition")])
 required_for_phase_completion = true
 pattern_name = "Transition 2SC → 3SC"
 
 [node name="ClearField" type="Node" parent="Phases/Phase4To5Transition/Patterns/Sequence"]
 script = ExtResource("28_clear_field")
 
-[node name="SwitchBackground" type="Node" parent="Phases/Phase4To5Transition/Patterns/Sequence"]
-script = ExtResource("29_background_switch")
-theme_id = &"dark_red"
+[node name="PresentationEvent" type="Node" parent="Phases/Phase4To5Transition/Patterns/Sequence"]
+script = ExtResource("29_external_event")
+event_name = "phase_transition_presentation"
+payload = {
+"background_theme": "dark_red",
+"target_phase": 5
+}
+complete_on_request = true
+pattern_name = "Transition 2SC → 3SC Presentation"
 
 [node name="MawEffect" type="Node" parent="Phases/Phase4To5Transition/Patterns/Sequence"]
 script = ExtResource("31_maw_effect")
