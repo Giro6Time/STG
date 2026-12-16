@@ -30,6 +30,7 @@
 [ext_resource type="Script" path="res://Scenes/Boss/patterns/presentation/boss_background_switch_pattern.gd" id="29_background_switch"]
 [ext_resource type="Script" path="res://Scenes/Boss/patterns/movement/boss_reposition_movement.gd" id="30_reposition"]
 [ext_resource type="Script" path="res://Scenes/Boss/EyeBoss/patterns/presentation/boss_maw_effect_pattern.gd" id="31_maw_effect"]
+[ext_resource type="Script" path="res://Scenes/Boss/EyeBoss/eye_boss_death_sequence.gd" id="32_death_sequence"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_eye_boss"]
 radius = 32.0
@@ -56,6 +57,9 @@ shape = SubResource("CircleShape2D_eye_boss")
 [node name="DashTelegraph" type="Node2D" parent="." unique_id=1146238126]
 z_index = 20
 script = ExtResource("16_telegraph")
+
+[node name="DeathSequence" type="Node2D" parent="."]
+script = ExtResource("32_death_sequence")
 
 [node name="BossHealthBar" parent="." unique_id=812354653 instance=ExtResource("3_health_bar")]
 

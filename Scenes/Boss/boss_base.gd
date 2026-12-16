@@ -6,6 +6,9 @@ signal hp_changed(current_hp: int, max_hp: int)
 signal phase_changed(current_phase: int)
 signal phase_transition_started(current_phase: int)
 signal phase_transition_finished(current_phase: int)
+## 血量归零、死亡演出开始（供音乐淡出等收束表现监听）。
+signal death_started
+## 死亡演出结束、Boss 即将移除（BossSegment 完成与死亡台词监听此信号）。
 signal died
 signal entrance_finished
 
@@ -38,6 +41,8 @@ var active_phase: FlowPhase
 
 var _sprite: Node2D = null
 var _invulnerable: bool = false
+var _defeated: bool = false
+var _death_finished: bool = false
 
 
 # 初始化 Boss 血量、调试绘制、碰撞事件和阶段流程。
@@ -78,14 +83,22 @@ func get_sprite() -> Node2D:
 	return _sprite
 
 
-# 设置 Boss 是否处于无敌状态（转阶段过渡等演出期间使用）。
+# 设置 Boss 是否处于无敌状态（转阶段过渡、死亡演出期间使用）。
 func set_invulnerable(value: bool) -> void:
+	if _defeated:
+		_invulnerable = true
+		return
 	_invulnerable = value
 
 
 # 返回 Boss 当前是否无敌。
 func is_invulnerable() -> bool:
 	return _invulnerable
+
+
+# 返回 Boss 是否已进入死亡流程（血量归零后为 true）。
+func is_defeated() -> bool:
+	return _defeated
 
 
 # 清场：清空所有敌方子弹，并移除除 Boss 自身以外的小怪/分身。
@@ -106,7 +119,7 @@ func clear_battlefield() -> void:
 
 # 处理 Boss 受到伤害后的血量变化、UI 更新和死亡判定。
 func take_damage(damage: int) -> void:
-	if damage <= 0 or _invulnerable:
+	if damage <= 0 or _invulnerable or _defeated:
 		return
 
 	# 统一伤害入口，玩家子弹只需要调用 take_damage() 就能命中 Boss。
@@ -122,12 +135,31 @@ func take_damage(damage: int) -> void:
 		die()
 
 
-# 关闭阶段流程并广播 Boss 死亡事件。
+# 进入死亡流程：停火清场 → death_started → 播放死亡演出 → 演出结束后由 _finish_death 发 died。
 func die() -> void:
-	DebugState.debug_log("Boss destroyed", "Boss")
+	if _defeated:
+		return
+
+	_defeated = true
+	_invulnerable = true
 	if phase_machine != null:
 		phase_machine.shutdown()
+	clear_battlefield()
+	DebugState.debug_log("Boss destroyed", "Boss")
+	death_started.emit()
+	_start_death_sequence()
 
+
+# 死亡演出入口：基类默认立即死亡；子类可覆写为多帧演出（结束后调用 _finish_death）。
+func _start_death_sequence() -> void:
+	_finish_death()
+
+
+# 结束死亡流程：广播 died 并移除 Boss。只允许执行一次。
+func _finish_death() -> void:
+	if _death_finished:
+		return
+	_death_finished = true
 	died.emit()
 	queue_free()
 
@@ -200,7 +232,7 @@ func _on_phase_transition_finished(phase_id: int) -> void:
 
 # Boss 接触可受伤对象时造成碰撞伤害；转阶段无敌期间不造成伤害。
 func _on_body_entered(body: Node2D) -> void:
-	if _invulnerable:
+	if _invulnerable or _defeated:
 		return
 	if body.has_method("take_damage"):
 		body.take_damage(contact_damage)

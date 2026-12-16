@@ -9,9 +9,12 @@ extends Boss
 @export var phase1_texture: Texture2D
 ## 二阶段贴图：瞳孔撕裂成嘴。
 @export var phase2_texture: Texture2D
+## 死亡演出节点路径（EyeBossDeathSequence）。
+@export var death_sequence_path: NodePath = NodePath("DeathSequence")
 
 var _eye_sprite: Sprite2D = null
 var _is_maw_form: bool = false
+var _death_sequence: EyeBossDeathSequence = null
 
 
 func _ready() -> void:
@@ -21,6 +24,18 @@ func _ready() -> void:
 	# 初始保持完整眼球形态；裂口切换只由 2SC → 3SC 转阶段的裂口特效触发。
 	if _eye_sprite != null and phase1_texture != null:
 		_eye_sprite.texture = phase1_texture
+
+	_death_sequence = get_node_or_null(death_sequence_path) as EyeBossDeathSequence
+	if _death_sequence != null and not _death_sequence.finished.is_connected(_finish_death):
+		_death_sequence.finished.connect(_finish_death)
+
+
+# 覆写基类死亡入口：用死亡演出节点播完后，由 finished 信号回调 _finish_death。
+func _start_death_sequence() -> void:
+	if _death_sequence == null:
+		_finish_death()
+		return
+	_death_sequence.start(self)
 
 
 # 当前是否已经切换成二阶段裂口形态。
