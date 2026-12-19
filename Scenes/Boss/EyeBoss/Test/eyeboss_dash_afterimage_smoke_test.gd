@@ -1,6 +1,7 @@
 extends Node
 
-# EyeBoss 冲刺残影冒烟测试：DashAfterimageTrail 快照/淡出/回收 + BossFrenzyDashPattern 仅 DASHING 生成。
+# EyeBoss 冲刺残影冒烟测试：单 CanvasItem AfterimageTrail 快照/淡出/回收 +
+# Boss AfterimageCapability 接口（begin/emit/end、overrides）+ FrenzyDash 仅 DASHING 驱动。
 # 遵循双层防挂死：脚本内帧计数硬超时 + 引擎级 --quit-after。
 
 const EYE_BOSS_SCENE: PackedScene = preload("res://Scenes/Boss/EyeBoss/eye_boss.tscn")
@@ -51,59 +52,67 @@ func _test_trail_unit() -> void:
 	trail_parent.position = Vector2(30.0, 40.0)
 	trail_parent.scale = Vector2(0.8, 0.8)
 	add_child(trail_parent)
-	var trail := DashAfterimageTrail.new()
+	var trail := AfterimageTrail.new()
 	trail.spacing = 40.0
 	trail.fade_duration = 0.08
 	trail.start_alpha = 0.45
 	trail.tint = Color(1.0, 0.5, 0.25, 1.0)
 	trail.max_ghosts = 2
 	trail_parent.add_child(trail)
+	await get_tree().process_frame
+	_check(trail.z_index < 0, "残影容器应绘制在 Boss 之下")
+	_check(trail.get_child_count() == 0, "单 CanvasItem 残影不应创建子 Sprite 节点")
 
-	trail.begin_dash()
-	trail.update_emission(source, Vector2(0.0, 0.0))
+	trail.begin_emission()
+	trail.emit_if_moved(source)
 	_check(trail.get_active_ghost_count() == 1, "首次调用应生成 1 张残影")
-	var ghost := _first_ghost(trail)
-	_check(ghost != null, "残影容器下应存在 Sprite2D 副本")
-	if ghost != null:
-		_check(ghost.texture == source.texture, "残影应复制源贴图")
-		_check(ghost.offset.is_equal_approx(source.offset), "残影应复制源 offset")
-		_check(ghost.flip_h == source.flip_h, "残影应复制源 flip_h")
-		_check(
-			ghost.global_position.is_equal_approx(source.global_position),
-			"父节点非单位变换时残影位置仍应对齐源全局位置"
-		)
-		_check(
-			ghost.global_transform.x.is_equal_approx(source.global_transform.x)
-			and ghost.global_transform.y.is_equal_approx(source.global_transform.y),
-			"父节点非单位变换时残影旋转/缩放仍应对齐源全局变换"
-		)
-		_check(absf(ghost.modulate.r - 1.0) < 0.01 and absf(ghost.modulate.g - 0.5) < 0.01, "残影应带上 tint 颜色")
-		_check(absf(ghost.modulate.b - 0.25) < 0.01 and absf(ghost.modulate.a - 0.45) < 0.01, "残影初始透明度应为 start_alpha")
-		_check(ghost.z_index < 0, "残影应绘制在 Boss 之下")
+	_check(trail.get_child_count() == 0, "生成残影后仍不应创建子节点")
+	var snapshot: Dictionary = trail._snapshots[0]
+	_check(snapshot.get("texture") == source.texture, "快照应记录源贴图")
+	var snapshot_xform: Transform2D = snapshot.get("global_transform") as Transform2D
+	_check(
+		snapshot_xform.origin.is_equal_approx(source.global_position),
+		"父节点非单位变换时快照位置仍应对齐源全局位置"
+	)
+	_check(
+		snapshot_xform.x.is_equal_approx(source.global_transform.x)
+		and snapshot_xform.y.is_equal_approx(source.global_transform.y),
+		"父节点非单位变换时快照旋转/缩放仍应对齐源全局变换"
+	)
+	var snapshot_src: Rect2 = snapshot.get("src_rect") as Rect2
+	_check(snapshot_src.size.x < 0.0, "快照应保留 flip_h 的镜像采样")
+	_check(
+		absf(trail.tint.r - 1.0) < 0.01 and absf(trail.tint.g - 0.5) < 0.01
+		and absf(trail.tint.b - 0.25) < 0.01 and absf(trail.start_alpha - 0.45) < 0.01,
+		"残影应保留配置的 tint 与初始透明度"
+	)
 
-	trail.update_emission(source, Vector2(39.0, 0.0))
+	source.global_position += Vector2(39.0, 0.0)
+	trail.emit_if_moved(source)
 	_check(trail.get_active_ghost_count() == 1, "位移不足 spacing 不应生成新残影")
-	trail.update_emission(source, Vector2(40.0, 0.0))
+	source.global_position += Vector2(1.0, 0.0)
+	trail.emit_if_moved(source)
 	_check(trail.get_active_ghost_count() == 2, "位移达到 spacing 应生成新残影")
-	trail.update_emission(source, Vector2(80.0, 0.0))
+	source.global_position += Vector2(40.0, 0.0)
+	trail.emit_if_moved(source)
 	_check(trail.get_active_ghost_count() == 2, "残影数量不应超过 max_ghosts")
 
 	await get_tree().create_timer(0.2).timeout
 	_check(trail.get_active_ghost_count() == 0, "淡出结束后残影计数应归零")
-	_check(_first_ghost(trail) == null, "淡出结束后残影节点应被释放")
+	_check(trail.get_child_count() == 0, "淡出结束后也不应有子节点残留")
 
 	# finish：已有残影时等自然淡出后容器自释放；无残影时立即释放
-	var trail2 := DashAfterimageTrail.new()
+	var trail2 := AfterimageTrail.new()
 	trail2.fade_duration = 0.06
 	add_child(trail2)
-	trail2.begin_dash()
-	trail2.update_emission(source, Vector2(0.0, 0.0))
+	trail2.begin_emission()
+	trail2.emit_if_moved(source)
 	trail2.finish()
 	_check(is_instance_valid(trail2), "finish 时已有残影不应立即释放容器")
-	await get_tree().create_timer(0.15).timeout
+	await get_tree().create_timer(0.18).timeout
 	_check(not is_instance_valid(trail2), "最后一张残影淡出后容器应自释放")
 
-	var trail3 := DashAfterimageTrail.new()
+	var trail3 := AfterimageTrail.new()
 	add_child(trail3)
 	trail3.finish()
 	await get_tree().process_frame
@@ -118,6 +127,31 @@ func _test_pattern_integration() -> void:
 	boss.phase_machine.shutdown()
 	boss.reveal_maw_form()
 
+	var capability: AfterimageCapability = boss.get_afterimage_capability()
+	_check(capability != null, "Boss 应持有 AfterimageCapability 能力组件")
+	if capability == null:
+		return
+	_check(capability == boss.get_node_or_null("AfterimageCapability"), "EyeBoss 场景应挂载可配置的 AfterimageCapability 节点")
+
+	# Boss 接口 + overrides：参数由能力组件接收并透传给 Trail，而不是写在 Pattern 上
+	boss.begin_afterimage({"spacing": 20.0, "start_alpha": 0.3, "fade_duration": 0.05})
+	boss.emit_afterimage()
+	var api_trail := _latest_trail()
+	_check(api_trail != null, "begin/emit 后应在世界层创建 AfterimageTrail")
+	if api_trail != null:
+		_check(is_equal_approx(api_trail.spacing, 20.0), "begin_afterimage overrides 应覆盖间距")
+		_check(is_equal_approx(api_trail.start_alpha, 0.3), "begin_afterimage overrides 应覆盖初始透明度")
+		_check(api_trail.get_active_ghost_count() == 1, "emit_afterimage 应生成快照")
+	boss.end_afterimage()
+	await get_tree().create_timer(0.18).timeout
+	_check(_latest_trail() == null, "end_afterimage 后已有残影淡出并释放 Trail")
+
+	# Pattern 只通过 Boss 接口驱动残影（参数默认来自 Boss 能力组件）
+	capability.spacing = 40.0
+	capability.fade_duration = 5.0
+	capability.start_alpha = 0.45
+	capability.max_ghosts = 32
+
 	var pattern := BossFrenzyDashPattern.new()
 	add_child(pattern)
 	pattern.dashes_per_group = 1
@@ -125,20 +159,8 @@ func _test_pattern_integration() -> void:
 	pattern.lock_lead = 0.15
 	pattern.gap_after_dash = 0.05
 	pattern.rest_duration = 5.0
-	pattern.afterimage_enabled = true
-	pattern.afterimage_spacing = 40.0
-	pattern.afterimage_fade_duration = 5.0
-	pattern.afterimage_start_alpha = 0.45
-	pattern.afterimage_tint = Color(1.0, 1.0, 1.0, 1.0)
-	pattern.afterimage_max_count = 32
 	pattern.start_pattern(boss)
-
-	var trail: DashAfterimageTrail = pattern._afterimage_trail
-	_check(trail != null, "start_pattern 应在世界层创建 DashAfterimageTrail")
-	if trail == null:
-		pattern.stop_pattern()
-		return
-	_check(trail.get_active_ghost_count() == 0, "蓄力期间不应生成残影")
+	_check(_latest_trail() == null, "蓄力期间不应创建残影 Trail")
 
 	var elapsed: float = 0.0
 	for _index in range(20):
@@ -147,10 +169,21 @@ func _test_pattern_integration() -> void:
 		pattern.update_pattern(_make_runtime(boss, 0.02, elapsed))
 		elapsed += 0.02
 	_check(pattern._state == BossFrenzyDashPattern.FrenzyState.DASHING, "驱动蓄力后应进入 DASHING")
+	var trail := _latest_trail()
+	_check(trail != null, "进入 DASHING 应通过 Boss 接口创建残影 Trail")
+	if trail == null:
+		pattern.stop_pattern()
+		return
 	_check(trail.get_active_ghost_count() == 1, "冲刺起始应生成第一张残影（实际 %d）" % trail.get_active_ghost_count())
-	var first_ghost := _first_ghost(trail)
-	_check(first_ghost != null and first_ghost.texture == boss.phase2_texture, "残影应复制二阶段裂口贴图")
-	_check(first_ghost != null and first_ghost.global_position.is_equal_approx(boss.global_position), "首张残影应对齐冲刺起点")
+	_check(trail.get_child_count() == 0, "Pattern 驱动的残影同样不创建子 Sprite 节点")
+	var first_snapshot: Dictionary = trail._snapshots[0]
+	_check(first_snapshot.get("texture") == boss.phase2_texture, "残影应复制二阶段裂口贴图")
+	var first_xform: Transform2D = first_snapshot.get("global_transform") as Transform2D
+	var visual: Sprite2D = boss.get_sprite() as Sprite2D
+	_check(
+		first_xform.origin.is_equal_approx(visual.global_position),
+		"首张残影应对齐冲刺起点"
+	)
 	var count_after_start: int = trail.get_active_ghost_count()
 
 	for _index in range(120):
@@ -185,17 +218,18 @@ func _test_pattern_integration() -> void:
 	trail.queue_free()
 
 
+func _latest_trail() -> AfterimageTrail:
+	var latest: AfterimageTrail = null
+	for child in get_children():
+		if child is AfterimageTrail and is_instance_valid(child):
+			latest = child as AfterimageTrail
+	return latest
+
+
 func _make_runtime(boss: Boss, delta: float, elapsed: float) -> FlowPhaseRuntimeData:
 	var runtime_data := FlowPhaseRuntimeData.new()
 	runtime_data.setup(boss, delta, elapsed)
 	return runtime_data
-
-
-func _first_ghost(trail: DashAfterimageTrail) -> Sprite2D:
-	for child in trail.get_children():
-		if child is Sprite2D and is_instance_valid(child):
-			return child as Sprite2D
-	return null
 
 
 func _finish() -> void:

@@ -42,15 +42,6 @@ extends BossMovementPattern
 ## 蓄力时眼睛追随玩家的平滑速度（越大越快）。
 @export var look_turn_rate: float = 12.0
 
-## 冲刺残影参数（仅在 DASHING 冲刺段生成；默认原图半透明，不额外染色）。
-@export_group("Dash Afterimage")
-@export var afterimage_enabled: bool = true
-@export var afterimage_spacing: float = 40.0
-@export var afterimage_fade_duration: float = 0.3
-@export var afterimage_start_alpha: float = 0.45
-@export var afterimage_tint: Color = Color(1.0, 1.0, 1.0, 1.0)
-@export var afterimage_max_count: int = 32
-
 enum FrenzyState { CHARGING, DASHING, TURNING, HOLDING, RETURNING, RESTING }
 
 var _state: FrenzyState = FrenzyState.CHARGING
@@ -82,9 +73,6 @@ var _turn_start_rotation: float = 0.0
 var _turn_angle_delta: float = 0.0
 var _warned_turn_params: bool = false
 
-# 冲刺残影容器（挂在 Boss 的世界父节点，不跟随 Boss 移动）。
-var _afterimage_trail: DashAfterimageTrail = null
-
 
 func start_pattern(pattern_owner: Node) -> void:
 	super.start_pattern(pattern_owner)
@@ -100,7 +88,6 @@ func start_pattern(pattern_owner: Node) -> void:
 	_reset_next_target()
 	_reset_turn()
 	_warned_turn_params = false
-	_create_afterimage_trail()
 
 
 func update_pattern(runtime_data: FlowPhaseRuntimeData) -> void:
@@ -131,49 +118,8 @@ func stop_pattern() -> void:
 		_telegraph.hide_aim()
 	if _boss != null and is_instance_valid(_boss):
 		_boss.sprite_rotation_degrees = rad_to_deg(_initial_sprite_rotation)
-	_finish_afterimage_trail()
+		_boss.end_afterimage()
 	super.stop_pattern()
-
-
-# 按导出参数在 Boss 的世界父节点创建残影容器；关闭残影或 Boss 不在场景树时跳过。
-func _create_afterimage_trail() -> void:
-	_afterimage_trail = null
-	if not afterimage_enabled or _boss == null or not is_instance_valid(_boss):
-		return
-
-	var world_parent: Node = _boss.get_parent()
-	if world_parent == null:
-		return
-
-	var trail := DashAfterimageTrail.new()
-	trail.name = "DashAfterimageTrail"
-	trail.spacing = afterimage_spacing
-	trail.fade_duration = afterimage_fade_duration
-	trail.start_alpha = afterimage_start_alpha
-	trail.tint = afterimage_tint
-	trail.max_ghosts = afterimage_max_count
-	world_parent.add_child(trail)
-	_afterimage_trail = trail
-
-
-# 停止生成新残影；已生成的残影在容器内自然淡出，最后一张结束后容器自释放。
-func _finish_afterimage_trail() -> void:
-	if _afterimage_trail != null and is_instance_valid(_afterimage_trail):
-		_afterimage_trail.end_dash()
-		_afterimage_trail.finish()
-	_afterimage_trail = null
-
-
-func _emit_afterimage(world_position: Vector2) -> void:
-	if _afterimage_trail == null or not is_instance_valid(_afterimage_trail):
-		return
-	if _boss == null or not is_instance_valid(_boss):
-		return
-
-	var visual: Sprite2D = _boss.get_sprite() as Sprite2D
-	if visual == null:
-		return
-	_afterimage_trail.update_emission(visual, world_position)
 
 
 # 每组第一下：蓄力 + 实时瞄准 + 最后 0.3 秒锁定。
@@ -249,7 +195,8 @@ func _update_dashing(owner_node: Node2D, runtime_data: FlowPhaseRuntimeData) -> 
 	var progress: float = clampf(traveled / _dash_distance, 0.0, 1.0)
 	var speed: float = _speed_for_progress(progress)
 	owner_node.global_position = owner_node.global_position.move_toward(_dash_target, speed * runtime_data.delta)
-	_emit_afterimage(owner_node.global_position)
+	if _boss != null and is_instance_valid(_boss):
+		_boss.emit_afterimage()
 
 	if owner_node.global_position.distance_to(_dash_target) <= 0.5:
 		_arrive_at_target(owner_node, runtime_data)
@@ -264,8 +211,8 @@ func _update_turning(owner_node: Node2D, runtime_data: FlowPhaseRuntimeData) -> 
 
 func _arrive_at_target(owner_node: Node2D, runtime_data: FlowPhaseRuntimeData) -> void:
 	owner_node.global_position = _dash_target
-	if _afterimage_trail != null and is_instance_valid(_afterimage_trail):
-		_afterimage_trail.end_dash()
+	if _boss != null and is_instance_valid(_boss):
+		_boss.end_afterimage()
 	_elapsed = 0.0
 
 	if _dash_count >= dashes_per_group:
@@ -357,9 +304,10 @@ func _start_dash(owner_node: Node2D, is_first: bool) -> void:
 	_elapsed = 0.0
 	_state = FrenzyState.DASHING
 
-	if _afterimage_trail != null and is_instance_valid(_afterimage_trail):
-		_afterimage_trail.begin_dash()
-		_emit_afterimage(owner_node.global_position)
+	# 冲刺残影属于 Boss 能力：这里只在 DASHING 边界/每帧调用 Boss 接口。
+	if _boss != null and is_instance_valid(_boss):
+		_boss.begin_afterimage()
+		_boss.emit_afterimage()
 
 
 # 下一冲的方向：当前位置指向锁定的玩家位置；重合时退回当前朝向。
