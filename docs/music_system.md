@@ -31,10 +31,10 @@ Music 总线 + limiter
 一条 stem：
 
 - `layer_id: StringName`
-- `stream: AudioStream`
+- `pcm_path: String`（44.1kHz、stereo、32-bit float WAV，包含「本体 + 完整尾音」；路径在 `Art/Audio/BGM/EyeBoss/pcm/` 下，该目录用 `.gdignore` 阻止 Godot 导入，由 `BgmDirector` 用 `FileAccess` 预加载为 PackedFloat32Array）
 - `volume_db: float`
 
-所有层的长度、循环起点必须一致。
+所有层的帧数必须一致（`BgmDirector._validate_section` 校验）。
 
 ### MusicPart
 
@@ -42,12 +42,11 @@ Section 内部的一个播放单元：
 
 - `layers: Array[MusicLayer]`
 - `play_mode: ONCE / LOOP`
-- `loop_start_seconds: float`
+- `loop_start_seconds: float`（音乐循环起点，秒）
+- `body_end_seconds: float`（音乐本体结束时间，秒；`0` 表示等于素材长度。本体之后到文件末尾是完整尾音）
 - `loop_count: int`（0 表示无限）
 
-`loop_start_seconds > 0` 表示头部播放一次后，从该位置循环。Loop Start 最好落在小节边界上；否则 `NEXT_BAR` 会把循环体的小节基准设到 `loop_start_seconds` 并给出 warning。
-
-`ONCE` 时 `stream.loop = false`；`LOOP` 时 `stream.loop = true`、`loop_offset = loop_start_seconds`。本期只实现无限循环，`loop_count > 0` 先警告并忽略。
+`loop_start_seconds .. body_end_seconds` 是循环体，`body_end_seconds .. 文件末尾` 是完整尾音。Loop Start / 循环体长度最好落在小节边界上，否则给出 warning。本期只实现无限循环，`loop_count > 0` 先警告并忽略。
 
 ### MusicSection
 
@@ -58,8 +57,8 @@ Section 内部的一个播放单元：
 
 当前用法：
 
-- `boss_intro`：一个 `LOOP` Part，`loop_start_seconds = 0`
-- `boss_main`：一个 `LOOP` Part，`loop_start_seconds = 18 小节`
+- `boss_intro`：一个 `LOOP` Part，`loop_start_seconds = 0`，`body_end_seconds = 2 小节`
+- `boss_main`：一个 `LOOP` Part，`loop_start_seconds = 18 小节`，`body_end_seconds = 50 小节`（循环体 32 小节）
 - 以后可以加更多 Section，不需要改 `BgmDirector`
 
 Section 是单段资源；多个 Section 用独立 `.tres`（如 `boss_intro_section.tres` / `boss_main_section.tres`），由 `MusicFlowConfig.states` 引用，不做多段容器。
@@ -121,17 +120,14 @@ music_flow.trigger("drums_on")
 
 ## 播放规则
 
-- 循环交给音频流本身，不用 `AudioStreamPlayer.finished` 重播。
-- 多层的循环起点必须一致，使用 `AudioStreamSynchronized` 保证同步；单层 Section 也包装成 `AudioStreamSynchronized`，保证 `set_layer_volume` 对所有 Section 行为一致。
+- **手动 sample timeline**：`BgmDirector` 预加载 PCM 到内存，用一个 `AudioStreamGenerator`（mix_rate=44100）输出；自己维护整数采样帧 `_timeline_frame`，不使用 `create_timer` / `get_playback_position` / `get_time_since_last_mix` / `output_latency` 做音频对齐。
+- 循环：主 voice 到达 `body_end_frame` 时，在时间轴同一帧启动新 voice（从 `loop_start_frame` 开始），旧 voice 继续混到素材末尾播完尾音；`finished` 不参与边界判断。
+- 多层：每个 voice 是一条 layer PCM（voice 对象池预分配 16 个），同一边界帧同时启动 base/drums 等所有层；层音量与 0.25s/1s 淡入淡出由混音器逐采样线性 ramp 实现。
 - `NEXT_BAR`：头部以 0 为小节基准；进入循环体后以 `loop_start_seconds` 为小节基准。
-- 交叉淡化期间 `_current_section`/`_current_layer_index` 仍指向源段，淡化完成后才交换；`set_layer_volume` 同时作用于源和目标播放器。
-- A→B 默认 `COMPLETE_LOOP`：等当前 Section 当前循环完整播完再切，`overlap = 0`。
-- 切段时机按“当前播放位置 + `get_time_since_last_mix()` − `get_output_latency()`”算剩余时长，再用计时器等到边界；不靠 `finished`，也不只靠播放位置回跳检测。
-- 切段用 token 防竞态：重复触发时旧计时器醒来直接放弃。
+- 切段：`IMMEDIATE` 立即重启目标段；A→B 默认 `COMPLETE_LOOP` 在旧段 `body_end` 边界帧启动 B，同时旧 A voice 继续播完尾音（不再折进素材）；`fade_seconds > 0` 在边界前淡出、边界处目标淡入；`overlap_seconds > 0` 在边界前 overlap 帧提前启动目标并交叉淡化。
 - `set_layer_volume` 会记住目标音量；当前 Section 没有该层时先缓存，进入含该层的 Section 后自动应用（例如 A 段没有鼓点层，`drums_on` 先记住，进入 B 后生效）。
-- 以后 B→C 可以配置成 `NEXT_BAR` 或 `IMMEDIATE`。
-- 混响尾音不靠运行时处理：A 的尾音已经折进 A 开头和 B 开头（tail-to-head），B 文件长度不变。
-- 游戏素材为 master 前的分层，Godot 的 `Music` 总线加 `AudioEffectHardLimiter`（ceiling -1 dB）。
+- 素材为 master 前分层并预留 -6.5 dB headroom（避免 PCM/渲染峰值超过 0 dBFS 或后续编码削峰），`Music` 总线 `AudioEffectHardLimiter`：`pre_gain_db = +6.5` 还原电平，ceiling -1 dB，release 0.1。
+- 渲染/素材制作工具与范式见 `docs/bgm_rendering_pipeline.md` 和 `tools/bgm_render/`。
 
 ## Boss 流程接入点
 

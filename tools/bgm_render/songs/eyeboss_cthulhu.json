@@ -1,0 +1,24 @@
+{
+  "name": "eyeboss_cthulhu",
+  "reaperProject": "D:/Dev/REAPERProject/CthulhuReinventing.rpp",
+  "bpm": 130,
+  "barBeats": 4,
+  "sampleRate": 44100,
+  "headroomDb": -6.5,
+  "maxTailMs": 8000,
+  "tailThresholdDb": -80,
+  "tailWindowMs": 100,
+  "tailMarginMs": 200,
+  "minTailMs": 1000,
+  "drumTracks": [9, 10],
+  "sections": [
+    { "id": "A", "startBar": 0, "endBar": 2, "bodyBars": 2, "loopStartBar": 0 },
+    { "id": "B", "startBar": 2, "endBar": 52, "bodyBars": 50, "loopStartBar": 18 }
+  ],
+  "renderStems": ["full", "base", "drums"],
+  "deliverables": [
+    { "section": "A", "stem": "full", "name": "boss_intro", "outputPath": "Art/Audio/BGM/EyeBoss/pcm/boss_intro.wav" },
+    { "section": "B", "stem": "base", "name": "boss_main_base", "outputPath": "Art/Audio/BGM/EyeBoss/pcm/boss_main_base.wav" },
+    { "section": "B", "stem": "drums", "name": "boss_main_drums", "outputPath": "Art/Audio/BGM/EyeBoss/pcm/boss_main_drums.wav" }
+  ]
+}

@@ -1,7 +1,6 @@
 extends Node
 
-# BgmDirector 段落转场 smoke test：COMPLETE_LOOP / NEXT_BAR / IMMEDIATE。
-# 用合成播放位置断言边界计算，不依赖 headless 音频时钟。
+# BgmDirector 段落转场 smoke test：COMPLETE_LOOP / NEXT_BAR / IMMEDIATE / crossfade。
 
 const INTRO_PATH := "res://data/audio/boss/boss_intro_section.tres"
 const MAIN_PATH := "res://data/audio/boss/boss_main_section.tres"
@@ -39,21 +38,24 @@ func _run() -> void:
 		_finish()
 		return
 
-	# A：loop_start = 0，头部剩余 = length - position。
+	# A：loop_start = 0，首次边界 = body_end。
 	BgmDirector.play_section(intro)
-	var intro_length: float = BgmDirector.get_current_stream_length()
+	var a_body_end: float = BgmDirector.get_current_body_end()
 	var a_remaining: float = BgmDirector.get_seconds_to_next_boundary(MusicTransition.Mode.COMPLETE_LOOP, 1.0)
-	_check(absf(a_remaining - (intro_length - 1.0)) < 0.02, "A 头部剩余 = length - position")
+	_check(absf(a_remaining - (a_body_end - 1.0)) < 0.02, "A 首次边界剩余 = body_end - position")
 
-	# B：头部和循环体两种位置。
+	# B：头部和循环体两种位置；边界使用 body_end 而不是含 tail 的 stream length。
 	BgmDirector.play_section(main)
 	var main_length: float = BgmDirector.get_current_stream_length()
+	var main_body_end: float = BgmDirector.get_current_body_end()
 	var loop_start: float = BgmDirector.get_current_loop_start()
 	var loop_body: float = BgmDirector.get_current_loop_length()
+	_check(main_length > main_body_end + 2.0, "main 素材长度包含完整尾音")
+	_check(absf(loop_body - (main_body_end - loop_start)) < 0.01, "loop_length = body_end - loop_start")
 
 	var head_position: float = loop_start - 5.0
 	var head_remaining: float = BgmDirector.get_seconds_to_next_boundary(MusicTransition.Mode.COMPLETE_LOOP, head_position)
-	_check(absf(head_remaining - (main_length - head_position)) < 0.02, "B 头部剩余 = length - position")
+	_check(absf(head_remaining - (main_body_end - head_position)) < 0.02, "B 头部剩余 = body_end - position")
 
 	var body_position: float = loop_start + 10.0
 	var body_remaining: float = BgmDirector.get_seconds_to_next_boundary(MusicTransition.Mode.COMPLETE_LOOP, body_position)
@@ -79,27 +81,35 @@ func _run() -> void:
 	# NEXT_BAR：剩余落在 0..bar，IMMEDIATE 边界为 0。
 	var next_bar: float = BgmDirector.get_seconds_to_next_boundary(MusicTransition.Mode.NEXT_BAR, 1.234)
 	var bar: float = intro.get_bar_seconds()
-	_check(next_bar >= 0.0 and next_bar <= bar, "NEXT_BAR 剩余在 0..bar")
+	_check(next_bar >= 0.0 and next_bar <= bar + 0.001, "NEXT_BAR 剩余在 0..bar")
 	_check(is_equal_approx(BgmDirector.get_seconds_to_next_boundary(MusicTransition.Mode.IMMEDIATE, 1.0), 0.0), "IMMEDIATE 边界为 0")
 
-	# 交叉淡化期间保持源段状态，完成后才切到目标段。
+	# 刚开始播放时，延迟补偿可能让位置为负；剩余时间应包含启动延迟，不能钳到 0。
+	BgmDirector.play_section(intro)
+	var intro_body_end_neg: float = BgmDirector.get_current_body_end()
+	var pre_start_loop: float = BgmDirector.get_seconds_to_next_boundary(MusicTransition.Mode.COMPLETE_LOOP, -0.02)
+	_check(absf(pre_start_loop - (intro_body_end_neg + 0.02)) < 0.02, "负位置：COMPLETE_LOOP 剩余包含启动延迟")
+	var pre_start_bar: float = BgmDirector.get_seconds_to_next_boundary(MusicTransition.Mode.NEXT_BAR, -0.02)
+	var intro_bar_for_negative: float = intro.get_bar_seconds()
+	_check(absf(pre_start_bar - (intro_bar_for_negative + 0.02)) < 0.02, "负位置：NEXT_BAR 剩余包含启动延迟")
+
+	# 交叉淡化：手动完成后 overlap 期间仍保持源段，overlap 结束后才切到目标段。
 	BgmDirector.play_section(intro)
 	_transition_finished = false
 	BgmDirector.switch_section(main, MusicTransition.Mode.COMPLETE_LOOP, 0.05, 0.0)
 	BgmDirector._finish_pending_transition()
 	_check(BgmDirector.get_current_section() == intro, "crossfade 期间当前段仍是 intro")
 	_check(BgmDirector.get_layer_count() == 1, "crossfade 期间层数仍是 intro")
-	await get_tree().create_timer(0.1).timeout
+	await get_tree().create_timer(0.45).timeout
 	_check(BgmDirector.get_current_section() == main, "crossfade 完成后切到 main")
 	_check(BgmDirector.get_layer_count() == 2, "crossfade 完成后层数是 main")
 	_check(_transition_finished, "crossfade 完成发 transition_finished")
 
-	# NEXT_BAR：头部以 0 为基准，循环体以 loop_start 为基准。
-	var original_stream: AudioStream = intro.parts[0].layers[0].stream
-	var duplicate_stream: AudioStream = original_stream.duplicate() as AudioStream
+	# NEXT_BAR：头部以 0 为基准，循环体以 loop_start 为基准（复用 intro 的 PCM 路径）。
+	var intro_layer := intro.parts[0].layers[0]
 	var synth_layer := MusicLayer.new()
 	synth_layer.layer_id = &"base"
-	synth_layer.stream = duplicate_stream
+	synth_layer.pcm_path = intro_layer.pcm_path
 	var synth_layers: Array[MusicLayer] = [synth_layer]
 	var synth_part := MusicPart.new()
 	synth_part.layers = synth_layers

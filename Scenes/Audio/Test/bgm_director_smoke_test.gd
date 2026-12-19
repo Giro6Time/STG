@@ -1,7 +1,6 @@
 extends Node
 
-# BgmDirector 核心播放/分层 smoke test。
-# 先检查方法是否存在，避免缺少 API 时运行期报错后不退出。
+# BgmDirector 核心播放/分层 smoke test（手动 sample timeline 版本）。
 
 const MAIN_PATH := "res://data/audio/boss/boss_main_section.tres"
 const INTRO_PATH := "res://data/audio/boss/boss_intro_section.tres"
@@ -18,7 +17,8 @@ func _ready() -> void:
 func _run() -> void:
 	var required: Array[String] = [
 		"play_section", "stop", "set_layer_volume", "get_current_section",
-		"get_current_loop_length", "get_layer_count", "get_layer_volume",
+		"get_current_loop_length", "get_current_body_end", "get_current_loop_end",
+		"get_layer_count", "get_layer_volume", "preload_section",
 	]
 	for method in required:
 		_check(BgmDirector.has_method(method), "BgmDirector.%s 存在" % method)
@@ -46,27 +46,29 @@ func _run() -> void:
 	BgmDirector.play_section(main)
 	_check(BgmDirector.get_current_section() == main, "当前 section 是 boss_main")
 	_check(BgmDirector.get_layer_count() == 2, "boss_main 有 2 层")
-	_check(absf(BgmDirector.get_current_loop_length() - EXPECTED_LOOP_LENGTH) < 0.1, "循环体长度 ≈ 59.08s")
+	_check(is_equal_approx(BgmDirector.get_current_body_end(), 92.3076923076923) or absf(BgmDirector.get_current_body_end() - 92.3076923076923) < 0.01, "body_end ≈ 92.3077s")
+	_check(BgmDirector.get_current_stream_length() > BgmDirector.get_current_body_end() + 2.0, "素材长度包含完整尾音（> body_end + 2s）")
+	_check(absf(BgmDirector.get_current_loop_length() - EXPECTED_LOOP_LENGTH) < 0.1, "循环体长度 ≈ 59.08s（按 body_end 计算）")
+	_check(BgmDirector.is_playing(), "play_section 后处于播放状态")
 
 	BgmDirector.set_layer_volume(&"drums", -80.0, 0.0)
 	_check(is_equal_approx(BgmDirector.get_layer_volume(&"drums"), -80.0), "drums 层音量变为 -80")
 
 	BgmDirector.stop(0.0)
 	_check(not BgmDirector.is_playing(), "stop 后不再播放")
+	_check(BgmDirector.get_current_section() == null, "stop 后当前 section 为空")
 
-	# 单层 Section 也统一走 AudioStreamSynchronized，层音量可调。
+	# 单层 Section 也能正常播放/调层音量。
 	var intro: MusicSection = load(INTRO_PATH) as MusicSection
 	_check(intro != null, "boss_intro_section.tres 可以加载")
 	if intro != null:
 		BgmDirector.play_section(intro)
 		_check(BgmDirector.get_current_section() == intro, "当前 section 是 boss_intro")
 		_check(BgmDirector.get_layer_count() == 1, "boss_intro 有 1 层")
-		var intro_stream: AudioStream = BgmDirector._current_player.stream
-		_check(intro_stream is AudioStreamSynchronized, "单层 Section 也使用 AudioStreamSynchronized")
+		_check(absf(BgmDirector.get_current_body_end() - 3.69230769230769) < 0.01, "intro body_end ≈ 3.6923s")
+		_check(BgmDirector.get_current_stream_length() > BgmDirector.get_current_body_end() + 2.0, "intro 素材包含完整尾音")
 		BgmDirector.set_layer_volume(&"base", -6.0, 0.0)
 		_check(is_equal_approx(BgmDirector.get_layer_volume(&"base"), -6.0), "单层 base 音量可调")
-		if intro_stream is AudioStreamSynchronized:
-			_check(is_equal_approx((intro_stream as AudioStreamSynchronized).get_sync_stream_volume(0), -6.0), "单层 sync 音量写入成功")
 
 	# bpm / bar_beats 非法时拒绝播放，保持当前 section。
 	BgmDirector.play_section(main)

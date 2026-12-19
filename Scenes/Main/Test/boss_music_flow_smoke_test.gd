@@ -32,7 +32,7 @@ func _run() -> void:
 	_check(boss != null, "Boss 已注册")
 	if boss != null:
 		boss.phase_machine.transition_to_phase_id(2)
-		await get_tree().create_timer(1.1).timeout
+		await get_tree().create_timer(1.5).timeout
 		_check(is_equal_approx(BgmDirector.get_layer_volume(&"drums"), -80.0), "phase 2 后 drums 层 -80")
 
 		boss.die()
