@@ -2,16 +2,16 @@
 
 [ext_resource type="Script" path="res://Public/audio/music_part.gd" id="1_4dfs0"]
 [ext_resource type="Script" path="res://Public/audio/music_layer.gd" id="2_umgbc"]
-[ext_resource type="AudioStream" path="res://Art/Audio/BGM/EyeBoss/boss_intro.ogg" id="3_ry715"]
 [ext_resource type="Script" path="res://Public/audio/music_section.gd" id="4_lvxwf"]
 
 [sub_resource type="Resource" id="Resource_2udqs"]
 script = ExtResource("2_umgbc")
-stream = ExtResource("3_ry715")
+pcm_path = "res://Art/Audio/BGM/EyeBoss/pcm/boss_intro.wav"
 
 [sub_resource type="Resource" id="Resource_7h2e4"]
 script = ExtResource("1_4dfs0")
 layers = Array[ExtResource("2_umgbc")]([SubResource("Resource_2udqs")])
+body_end_seconds = 3.69230769230769
 
 [resource]
 script = ExtResource("4_lvxwf")

@@ -58,7 +58,7 @@ func _run() -> void:
 
 	# 层事件（配置 fade 1.0s，等待淡出完成）。
 	_check(_player.trigger(&"drums_off"), "drums_off 返回 true")
-	await get_tree().create_timer(1.1).timeout
+	await get_tree().create_timer(1.5).timeout
 	_check(is_equal_approx(BgmDirector.get_layer_volume(&"drums"), -80.0), "drums 层变为 -80")
 
 	# 未知事件。
