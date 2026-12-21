@@ -43,14 +43,7 @@ node tools/bgm_render/render_bgm.js
 
 1. Godot 重新导入：`godot.windows.opt.tools.64.exe --headless --import --path <工作区>`。
    - **导出注意**：PCM 目录带 `.gdignore`，不属于资源文件系统，`export_presets.cfg` 必须通过 `include_filter` 显式包含 `Art/Audio/BGM/EyeBoss/pcm/*.wav`（已配置）；发布前需实际导出一次，确认 PCK 内含 PCM 且游戏内 BGM 正常播放。
-2. 跑 smoke tests（7 个）：
-   - `audio_manager_smoke_test.tscn`
-   - `music_resource_smoke_test.tscn`
-   - `bgm_director_smoke_test.tscn`
-   - `music_transition_smoke_test.tscn`
-   - `music_flow_smoke_test.tscn`
-   - `bgm_timeline_smoke_test.tscn`（循环边界精确帧 / 尾音重叠 / 自动 COMPLETE_LOOP / 池复用）
-   - `boss_music_flow_smoke_test.tscn`
+2. 运行主场景 `Scenes/Main/main.tscn` 实战试听各阶段 BGM 循环、分层与转场接缝。
 3. 也可先在 `bgm_spike` 试听项目验证同一套混音器原理。
 
 ## 4. 改 BGM / 新歌适配

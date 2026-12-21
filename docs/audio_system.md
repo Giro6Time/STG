@@ -103,30 +103,6 @@ BGM 不再由 `SFXManager` 管理。播放、循环、分层和 Boss 流程见�
 - [`music_system.md`](music_system.md)
 - 入口：`BgmDirector`（autoload）、`MusicFlowPlayer`、`MusicFlowConfig`
 
-## 测试场景
-
-SFX 冒烟测试：
-
-```text
-res://Scenes/Audio/Test/audio_manager_smoke_test.tscn
-```
-
-BGM 资源/播放/转场/流程测试：
-
-```text
-res://Scenes/Audio/Test/music_resource_smoke_test.tscn
-res://Scenes/Audio/Test/bgm_director_smoke_test.tscn
-res://Scenes/Audio/Test/music_transition_smoke_test.tscn
-res://Scenes/Audio/Test/music_flow_smoke_test.tscn
-res://Scenes/Main/Test/boss_music_flow_smoke_test.tscn
-```
-
-测试 WAV 位于 `res://Art/Audio/Test/`。需要重新生成时，在项目目录执行：
-
-```powershell
-powershell -ExecutionPolicy Bypass -File .\tools\generate_audio_test_data.ps1
-```
-
 ## 应用正式音频
 
 1. 把正式音效放到项目内，例如 `res://Art/Audio/SFX/`。

@@ -94,13 +94,7 @@ Player 内部不调 `clear_enemy_bullets()`，不调 `reload_current_scene()`。
 
 ## 验证方式
 
-状态机核心时序（信号、残机扣减、重生、无敌、GameOver 销毁）有 headless 冒烟测试，可直接从编辑器运行或命令行跑：
-
-```powershell
-godot --headless --path <项目根> res://Scenes/Player/Test/player_lifecycle_smoke_test.tscn
-```
-
-测试用 `print()` 输出（`debug_log` 只写内存日志不打印控制台），通过时退出码 0。视觉表现（清屏动画、闪烁）仍需真人运行观察。
+状态机核心时序（信号、残机扣减、重生、无敌、GameOver 销毁）与视觉表现（清屏动画、闪烁）需在 Godot 中运行主场景 `Scenes/Main/main.tscn` 实际游玩验证。
 
 ## 已知取舍
 
