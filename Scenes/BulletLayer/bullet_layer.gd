@@ -3,6 +3,11 @@ extends Node2D
 
 const GROUP_NAME: String = "bullet_layers"
 
+# 弹幕层内的绘制层级（相对 BulletLayer，z_as_relative 默认开启）。
+# 玩家弹在下、敌方弹在上，避免绘制顺序随生成/对象池复用时机变化。
+const PLAYER_BULLET_Z_INDEX: int = 0
+const ENEMY_BULLET_Z_INDEX: int = 1
+
 @export var despawn_margin: float = 64.0
 
 @onready var active_bullets: Node2D = $ActiveBullets
@@ -32,9 +37,19 @@ func spawn_bullet(
 	active_bullets.add_child(bullet)
 
 	bullet.setup(self, spawn_position, init_data)
+	_apply_bullet_z_index(bullet)
 	DebugState.debug_log("Spawn bullet: %s" % bullet.name, "Bullet")
 
 	return bullet
+
+
+# 按碰撞层设置子弹的绘制层级：敌方弹始终盖在玩家弹上方。
+# 所有子弹同属 ActiveBullets，默认按入树顺序绘制，无法保证两类弹的固定前后关系。
+func _apply_bullet_z_index(bullet: BulletBase) -> void:
+	if (bullet.collision_layer & CollisionLayers.ENEMY_BULLET) != 0:
+		bullet.z_index = ENEMY_BULLET_Z_INDEX
+	elif (bullet.collision_layer & CollisionLayers.PLAYER_BULLET) != 0:
+		bullet.z_index = PLAYER_BULLET_Z_INDEX
 
 
 # 把子弹从活跃列表移回对应场景的对象池。
