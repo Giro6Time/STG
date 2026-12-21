@@ -118,6 +118,7 @@ func stop_pattern() -> void:
 		_telegraph.hide_aim()
 	if _boss != null and is_instance_valid(_boss):
 		_boss.sprite_rotation_degrees = rad_to_deg(_initial_sprite_rotation)
+		_boss.end_afterimage()
 	super.stop_pattern()
 
 
@@ -194,6 +195,8 @@ func _update_dashing(owner_node: Node2D, runtime_data: FlowPhaseRuntimeData) -> 
 	var progress: float = clampf(traveled / _dash_distance, 0.0, 1.0)
 	var speed: float = _speed_for_progress(progress)
 	owner_node.global_position = owner_node.global_position.move_toward(_dash_target, speed * runtime_data.delta)
+	if _boss != null and is_instance_valid(_boss):
+		_boss.emit_afterimage()
 
 	if owner_node.global_position.distance_to(_dash_target) <= 0.5:
 		_arrive_at_target(owner_node, runtime_data)
@@ -208,6 +211,8 @@ func _update_turning(owner_node: Node2D, runtime_data: FlowPhaseRuntimeData) -> 
 
 func _arrive_at_target(owner_node: Node2D, runtime_data: FlowPhaseRuntimeData) -> void:
 	owner_node.global_position = _dash_target
+	if _boss != null and is_instance_valid(_boss):
+		_boss.end_afterimage()
 	_elapsed = 0.0
 
 	if _dash_count >= dashes_per_group:
@@ -298,6 +303,11 @@ func _start_dash(owner_node: Node2D, is_first: bool) -> void:
 	_reset_turn()
 	_elapsed = 0.0
 	_state = FrenzyState.DASHING
+
+	# 冲刺残影属于 Boss 能力：这里只在 DASHING 边界/每帧调用 Boss 接口。
+	if _boss != null and is_instance_valid(_boss):
+		_boss.begin_afterimage()
+		_boss.emit_afterimage()
 
 
 # 下一冲的方向：当前位置指向锁定的玩家位置；重合时退回当前朝向。

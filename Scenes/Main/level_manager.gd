@@ -13,6 +13,9 @@ var _phase_message_ids: Dictionary = {}
 ## 当前 BossSegment 的死亡台词消息 id（died 后触发）。
 var _defeated_message_id: StringName = &""
 
+## 舞台表现层：消费 Boss 外部事件（背景/后续音效等）。
+var _stage_presentation: StagePresentation
+
 ## 当前 BossSegment 的 BGM 流程与事件映射。
 var _music_flow_player: MusicFlowPlayer
 var _phase_music_events: Dictionary = {}
@@ -33,6 +36,11 @@ func _ready() -> void:
 	_music_flow_player = MusicFlowPlayer.new()
 	_music_flow_player.name = "MusicFlowPlayer"
 	add_child(_music_flow_player)
+
+	# 表现层统一消费 Boss 外部事件；正式关卡由 LevelManager 自动装配。
+	_stage_presentation = StagePresentation.new()
+	_stage_presentation.name = "StagePresentation"
+	add_child(_stage_presentation)
 
 	_connect_player_signals()
 
@@ -147,6 +155,9 @@ func register_boss(boss_node: Boss, phase_message_ids: Dictionary, defeated_mess
 	# 战斗结束（血量归零）就触发 BGM 收束；死亡演出结束（died）后才弹死亡台词。
 	boss.death_started.connect(_on_boss_death_started)
 	boss.died.connect(_on_boss_died)
+	# Boss 外部事件交给舞台表现层（背景/后续音效等），LevelManager 只负责绑定。
+	if _stage_presentation != null:
+		_stage_presentation.bind_boss(boss)
 	# entrance_finished: 本次保留出口信号，接入真实解锁/演出留给演出 stage。
 
 

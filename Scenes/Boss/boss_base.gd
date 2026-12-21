@@ -11,6 +11,8 @@ signal death_started
 ## 死亡演出结束、Boss 即将移除（BossSegment 完成与死亡台词监听此信号）。
 signal died
 signal entrance_finished
+## Boss 场景内 BossExternalEventPattern 触发的演出/表现事件转发（如转阶段表现意图）。
+signal external_event_requested(event_name: String, payload: Dictionary)
 
 @export var max_hp: int = 100
 @export var contact_damage: int = 1
@@ -28,6 +30,8 @@ signal entrance_finished
 	set(value):
 		sprite_rotation_offset_degrees = value
 		_apply_sprite_rotation()
+## 残影能力组件路径；场景未配置时由 Boss 在 _ready 自动创建默认组件。
+@export var afterimage_capability_path: NodePath = NodePath("AfterimageCapability")
 
 ## 本场战斗可召唤的敌人场景；由 LevelManager 依据 BossSegment 注入，本次只提供能力借口，不设时机。
 @export var summonable_enemy_scenes: Array[PackedScene] = []
@@ -43,6 +47,7 @@ var _sprite: Node2D = null
 var _invulnerable: bool = false
 var _defeated: bool = false
 var _death_finished: bool = false
+var _afterimage_capability: AfterimageCapability = null
 
 
 # 初始化 Boss 血量、调试绘制、碰撞事件和阶段流程。
@@ -50,6 +55,7 @@ func _ready() -> void:
 	DebugHelper.register_debug_drawable(self)
 	add_to_group("bosses")
 	add_to_group("enemies")
+	_setup_afterimage_capability()
 	hp = max_hp
 	body_entered.connect(_on_body_entered)
 
@@ -65,6 +71,7 @@ func _ready() -> void:
 		health_bar.set_hp(hp, max_hp)
 
 	_connect_phase_machine()
+	_forward_external_events()
 	hp_changed.emit(hp, max_hp)
 	phase_machine.setup(self)
 
@@ -162,6 +169,8 @@ func die() -> void:
 
 	_defeated = true
 	_invulnerable = true
+	# 死亡/退场时停止继续生成残影，已生成的残影自然淡出。
+	end_afterimage()
 	if phase_machine != null:
 		phase_machine.shutdown()
 	clear_battlefield()
@@ -243,6 +252,22 @@ func _on_phase_machine_phase_changed(phase: FlowPhase) -> void:
 	phase_changed.emit(current_phase)
 
 
+# 收集并转发场景内所有 BossExternalEventPattern 的事件到 Boss 对外信号，
+# 保持“Boss 只发事件，表现层决定如何演出”的边界。需在 phase_machine.setup 之前调用，
+# 避免首个阶段立即触发的外部事件被漏接。
+func _forward_external_events() -> void:
+	for child in find_children("*", "", true, false):
+		if child is BossExternalEventPattern:
+			var pattern: BossExternalEventPattern = child as BossExternalEventPattern
+			var callback: Callable = Callable(self, "_on_pattern_external_event")
+			if not pattern.external_event_requested.is_connected(callback):
+				pattern.external_event_requested.connect(callback)
+
+
+func _on_pattern_external_event(event_name: String, payload: Dictionary, _pattern: FlowPattern) -> void:
+	external_event_requested.emit(event_name, payload)
+
+
 # 阶段机关机后同步清空 Boss 侧阶段镜像，避免死亡/停止后仍暴露旧阶段状态。
 func _on_phase_machine_shutdown_completed() -> void:
 	active_phase = null
@@ -293,3 +318,36 @@ func summon_enemy(scene_index: int = 0) -> Enemy:
 	if parent != null:
 		parent.add_child(enemy)
 	return enemy
+
+
+# 装配残影能力：优先使用场景中配置的 AfterimageCapability 节点，否则自动创建默认组件。
+func _setup_afterimage_capability() -> void:
+	_afterimage_capability = get_node_or_null(afterimage_capability_path) as AfterimageCapability
+	if _afterimage_capability == null:
+		_afterimage_capability = AfterimageCapability.new()
+		_afterimage_capability.name = "AfterimageCapability"
+		add_child(_afterimage_capability)
+	_afterimage_capability.setup(self)
+
+
+# 返回 Boss 的残影能力组件（用于配置或调试）。
+func get_afterimage_capability() -> AfterimageCapability:
+	return _afterimage_capability
+
+
+# Boss 能力接口：开始一次残影发射；overrides 可覆盖默认外观参数。
+func begin_afterimage(overrides: Dictionary = {}) -> void:
+	if _afterimage_capability != null:
+		_afterimage_capability.begin_emission(overrides)
+
+
+# Boss 能力接口：发射期间每帧调用，由能力组件按间距决定是否记录快照。
+func emit_afterimage() -> void:
+	if _afterimage_capability != null:
+		_afterimage_capability.emit_snapshot()
+
+
+# Boss 能力接口：结束当前残影发射，已有残影自然淡出。
+func end_afterimage() -> void:
+	if _afterimage_capability != null:
+		_afterimage_capability.end_emission()

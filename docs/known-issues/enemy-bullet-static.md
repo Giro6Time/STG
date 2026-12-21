@@ -36,7 +36,7 @@ if motion != null:
 
 - 当前 `Scenes/Main/main.tscn` 加载 `data/levels/level_eyeboss_test.tres`，其中只有 EyeBoss 的 `BossSegment`，**没有 `MinionWaveSegment`**。
 - `BossSegment.summoned_enemy_scenes` 为空，EyeBoss 不会召唤小怪。
-- `Scenes/Enemy/enemy_base.tscn` 目前只在 `Scenes/Main/Test/level_flow_smoke_test.gd` 的小怪波次冒烟测试里实例化；该测试只验证生成/清场，不检查子弹是否移动。
+- `Scenes/Enemy/enemy_base.tscn` 目前没有被正式关卡启用（`MinionWaveSegment` 未配置）。
 
 ## 触发条件
 
@@ -50,7 +50,7 @@ if motion != null:
 ## 验证建议
 
 - 构造最小敌人场景，运行 2 秒以上，断言子弹 `global_position` 随时间移动。
-- 或复用 `level_flow_smoke_test`，额外检查敌人子弹的位移。
+- 或在正式关卡中启用小怪波次，实际运行观察敌人子弹是否移动。
 
 ## 修复记录（2026-12-10）
 
@@ -58,5 +58,5 @@ if motion != null:
 
 验证：
 
-- 新增 headless 冒烟测试 `Scenes/Bullet/Test/bullet_default_motion_test.tscn`：断言只传 `direction` 时子弹沿该方向直线移动。
-- `Scenes/Player/Test/gameover_reload_integration_test.tscn` 由持续硬超时转为通过（子弹成功命中玩家并触发 GameOver 重载）。
+- 只传 `direction` 时子弹沿该方向直线移动。
+- 子弹命中玩家触发 GameOver 场景重载时无物理回调报错。

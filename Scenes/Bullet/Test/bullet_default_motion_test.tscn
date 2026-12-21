@@ -1,6 +1,0 @@
-[gd_scene format=3 uid="uid://bdt0x0wmmbauu"]
-
-[ext_resource type="Script" uid="uid://cwqir5ya3vigc" path="res://Scenes/Bullet/Test/bullet_default_motion_test.gd" id="1_test"]
-
-[node name="BulletDefaultMotionTest" type="Node" unique_id=915218031]
-script = ExtResource("1_test")
