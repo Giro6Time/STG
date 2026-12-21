@@ -127,6 +127,67 @@ func _run() -> void:
 	BgmDirector.set_layer_volume(&"drums", -80.0, 0.0)
 	_check(is_equal_approx(BgmDirector.get_layer_volume(&"drums"), -80.0), "切换后 set_layer_volume(drums,-80) 立即生效")
 
+	# 2c) 回归：非边界处手动 overlap（旧段还在本体中段）commit 后旧段 voice 必须停止
+	BgmDirector.play_section(synth)
+	var old_gen_xfade: int = BgmDirector._current_gen
+	BgmDirector.switch_section(target, MusicTransition.Mode.COMPLETE_LOOP, 0.05, 0.0)
+	BgmDirector._finish_pending_transition()
+	var commit_xfade: int = BgmDirector._pending_commit_frame
+	ok = await _wait_timeline(commit_xfade + 1000)
+	_check(ok, "等待手动 crossfade commit")
+	var old_xfade_left := 0
+	for v in BgmDirector._active:
+		if v.owner_gen == old_gen_xfade:
+			old_xfade_left += 1
+	_check(old_xfade_left == 0, "本体中段 overlap 后旧段 voice 不残留（实际 %d）" % old_xfade_left)
+
+	# 2d) 回归：overlap 窗口跨过旧段循环边界时，不给旧段再起新循环 voice
+	var short_synth := _make_section(&"timeline_short", 0.5, 0.0)
+	BgmDirector.play_section(short_synth)
+	var old_gen_short: int = BgmDirector._current_gen
+	BgmDirector.switch_section(target, MusicTransition.Mode.COMPLETE_LOOP, 0.7, 0.0)
+	var commit_short: int = BgmDirector._pending_commit_frame
+	ok = await _wait_timeline(commit_short + 1000)
+	_check(ok, "等待跨旧段循环边界的 overlap commit")
+	var old_short_left := 0
+	for v in BgmDirector._active:
+		if v.owner_gen == old_gen_short:
+			old_short_left += 1
+	_check(old_short_left <= 1, "跨旧段循环边界时未给旧段起新循环（旧 gen voice=%d）" % old_short_left)
+
+	# 2e) 回归：crossfade 已 trigger 后再次 switch_section，应回收上一个目标段 voice
+	BgmDirector.play_section(synth)
+	BgmDirector.switch_section(target, MusicTransition.Mode.COMPLETE_LOOP, 0.05, 0.0)
+	BgmDirector._finish_pending_transition()
+	var triggered_target_gen: int = BgmDirector._pending_new_gen
+	BgmDirector.switch_section(synth, MusicTransition.Mode.IMMEDIATE)
+	var leaked_target := 0
+	for v in BgmDirector._active:
+		if v.owner_gen == triggered_target_gen:
+			leaked_target += 1
+	_check(leaked_target == 0, "二次 switch 后回收已 trigger 的旧目标 voice（残留 %d）" % leaked_target)
+
+	# 2f) 回归：ONCE 播完（generator 已停）后 NEXT_BAR 切段应立即重启目标段而不是卡 pending
+	var once_section := _make_section(&"timeline_once", 0.5, 0.0)
+	once_section.parts[0].play_mode = MusicPart.PlayMode.ONCE
+	BgmDirector.play_section(once_section)
+	BgmDirector._playing = false
+	BgmDirector._shutdown_generator()
+	BgmDirector.switch_section(target, MusicTransition.Mode.NEXT_BAR)
+	_check(BgmDirector.get_current_section() == target, "ONCE 结束后 NEXT_BAR 立即切到目标段")
+	_check(BgmDirector.is_playing(), "ONCE 结束后切段重新启动播放")
+
+	# 2g) 回归：目标段同 id 层使用不同默认 volume_db 时切段后生效
+	var target_vol := _make_two_layer_section(&"timeline_target_vol", 0.5, 0.0)
+	target_vol.parts[0].layers[1].volume_db = -6.0
+	BgmDirector.reset_layer_volumes()
+	BgmDirector.play_section(short_synth)
+	BgmDirector.switch_section(target_vol, MusicTransition.Mode.COMPLETE_LOOP)
+	ok = await _wait_timeline(22050 + 2000)
+	_check(ok, "等待不同默认层音量切段")
+	_check(BgmDirector.get_current_section() == target_vol, "切到不同层音量目标段")
+	_check(absf(BgmDirector.get_layer_volume(&"drums") - (-6.0)) < 0.05, "目标段 drums 默认 volume_db=-6 生效（实际 %.2f）" % BgmDirector.get_layer_volume(&"drums"))
+
 	BgmDirector.stop(0.0)
 	_check(not BgmDirector.is_playing(), "stop(0) 后停止")
 	_check(BgmDirector._active.is_empty(), "stop(0) 后 voice 池清空")

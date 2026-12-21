@@ -5,7 +5,7 @@
 ## 职责边界
 
 - `SFXManager`：原 `AudioManager`，只负责 SFX、2D 音效、音效池、总线音量。迁移完成后不再管理 BGM。
-- `BgmDirector`：通用音乐播放层。只负责播放 Section、原生循环、分层音量、段落切换。不知道 Boss 阶段，也不知道“开战”是什么。
+- `BgmDirector`：通用音乐播放层。负责 PCM 预加载、手动采样帧时间轴调度、循环与尾音叠层、分层音量、段落切换。不知道 Boss 阶段，也不知道“开战”是什么。
 - `MusicFlowPlayer`：Boss/关卡流程适配层。读取 `MusicFlowConfig`，把游戏事件翻译成 `BgmDirector` 的播放/切换/调层动作。
 - Boss 流程脚本：只决定何时触发事件，例如 `battle_start`、`drums_on`、`drums_off`。不硬编码音乐段落和切换方式。
 
@@ -19,7 +19,7 @@ BgmDirector
       ↓
 MusicSection / MusicPart / MusicLayer
       ↓
-AudioStreamPlayer ×2 + AudioStreamSynchronized
+AudioStreamGenerator（手动 sample timeline + voice 池）
       ↓
 Music 总线 + limiter
 ```

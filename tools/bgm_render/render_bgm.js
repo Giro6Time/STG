@@ -184,6 +184,7 @@ function main() {
   const reportFiles = {};
   for (const d of cfg.deliverables) {
     const sec = sections[d.section];
+    if (!sec) throw new Error(`Deliverable ${d.name}: section "${d.section}" not found in config.sections`);
     const key = `${d.section}_${d.stem}`;
     const raw = rawCache[key];
     if (!raw) throw new Error(`Deliverable ${d.name}: no raw render for ${key}`);

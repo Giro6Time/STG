@@ -35,5 +35,6 @@ for ($poll = 0; $poll -lt $maxPolls; $poll++) {
     $lastSize = $size
     Start-Sleep -Milliseconds 500
 }
+if ($proc -and -not $proc.HasExited) { try { Stop-Process -Id $proc.Id -Force } catch {} }
 Write-Error "REAPER render timed out after ${TimeoutSec}s waiting for $OutFile"
 exit 1

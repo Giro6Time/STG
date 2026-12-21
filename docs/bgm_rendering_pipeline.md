@@ -36,12 +36,13 @@ node tools/bgm_render/render_bgm.js
 - **voice 对象池**：预分配 16 个 `Voice{data, layer_id, owner_gen, source_start, timeline_start, timeline_end, fade...}`，播放结束（`timeline_end <= frame_end`）自动回收复用；不创建 AudioStreamPlayer/解码器/seek。
 - **循环边界**：主 voice 到 `body_end_frame` 时，在时间轴同一帧排入新 voice（source 从 `loop_start_frame` 开始），旧 voice 的 `timeline_end` 在素材末尾，自然继续播尾音并与之叠加；边界由整数帧精确控制。
 - **A→B**：`COMPLETE_LOOP` 在旧段 `body_end_frame` 边界帧启动 B（source 0），旧 A voice 继续播尾音；`IMMEDIATE` 立即重启目标段；`fade_seconds > 0` 边界前淡出、边界处目标淡入；`overlap_seconds > 0` 提前 overlap 帧启动目标并交叉淡化（fade 截断到 overlap）。
-- **层音量**：`set_layer_volume` 更新全局 layer 线性增益；`fade > 0` 在混音器里逐采样线性 ramp；`get_layer_volume` 返回当前线性增益（dB）。
+- **层音量**：`set_layer_volume` 更新全局 layer 增益；`fade > 0` 在混音器里逐采样线性 ramp；`get_layer_volume` 返回当前增益换算后的 dB 值。
 - **API 兼容**：保留 `play_section` / `stop` / `switch_section` / `set_layer_volume` / `get_current_*` / `get_seconds_to_next_boundary` / `_finish_pending_transition` 等接口与信号。
 
 ## 3. 试听与验证
 
 1. Godot 重新导入：`godot.windows.opt.tools.64.exe --headless --import --path <工作区>`。
+   - **导出注意**：PCM 目录带 `.gdignore`，不属于资源文件系统，`export_presets.cfg` 必须通过 `include_filter` 显式包含 `Art/Audio/BGM/EyeBoss/pcm/*.wav`（已配置）；发布前需实际导出一次，确认 PCK 内含 PCM 且游戏内 BGM 正常播放。
 2. 跑 smoke tests（7 个）：
    - `audio_manager_smoke_test.tscn`
    - `music_resource_smoke_test.tscn`
@@ -54,6 +55,6 @@ node tools/bgm_render/render_bgm.js
 
 ## 4. 改 BGM / 新歌适配
 
-1. 复制并修改 `tools/bgm_render/songs/eyeboss_cthulhu.json`：`reaperProject`、`bpm`/`barBeats`、`sections`（`startBar`/`endBar`/`bodyBars`/`loopStartBar` 0 起始、`drumTracks` 1 起始轨号）、`deliverables`（输出路径 `Art/Audio/BGM/EyeBoss/pcm/*.wav`）。
+1. 复制并修改 `tools/bgm_render/songs/eyeboss_cthulhu.json`：`reaperProject`、`bpm`/`barBeats`、`sections`（`startBar`/`endBar`/`bodyBars`/`loopStartBar` 为 0 起始小节序号；注意 `bodyBars` 表示“相对全曲起点第几小节结束”，例如 B 是第 3–52 小节，填 `bodyBars: 50`，不是 50 小节长度；`drumTracks` 为 1 起始轨号）、`deliverables`（输出路径 `Art/Audio/BGM/EyeBoss/pcm/*.wav`）。
 2. 运行 `node tools/bgm_render/render_bgm.js --config tools/bgm_render/songs/<song>.json`，把 `report.json` 的 `bodyEndSeconds`/`loopStartSeconds` 填进对应 `MusicPart` `.tres`，`MusicLayer.pcm_path` 指向输出 WAV。
 3. 若新歌 headroom 不足，脚本会失败并提示所需 `headroomDb`；需同步修改 `BgmDirector._ensure_music_bus()` 的 `pre_gain_db = -headroomDb`（整个 Music 总线共享同一 limiter/pre-gain，所有歌曲使用同一 headroom）。

@@ -97,11 +97,17 @@ func _ensure_music_bus() -> void:
 		AudioServer.set_bus_name(index, MUSIC_BUS)
 		AudioServer.set_bus_send(index, "Master")
 
+	# 素材为 pre-master 分层并预留 -6.5 dB headroom 渲染，用 pre-gain 还原电平。
+	# 总线已存在 limiter 时也要校准参数，避免外部预设的 pre_gain_db=0 导致整体小 6.5 dB。
 	for effect_index in range(AudioServer.get_bus_effect_count(index)):
-		if AudioServer.get_bus_effect(index, effect_index) is AudioEffectHardLimiter:
+		var existing := AudioServer.get_bus_effect(index, effect_index)
+		if existing is AudioEffectHardLimiter:
+			var limiter_existing := existing as AudioEffectHardLimiter
+			limiter_existing.ceiling_db = -1.0
+			limiter_existing.pre_gain_db = 6.5
+			limiter_existing.release = 0.1
 			return
 
-	# 素材为 pre-master 分层并预留 -6.5 dB headroom 渲染，用 pre-gain 还原电平。
 	var limiter := AudioEffectHardLimiter.new()
 	limiter.ceiling_db = -1.0
 	limiter.pre_gain_db = 6.5
@@ -231,11 +237,17 @@ func _acquire_voice(data: PackedFloat32Array, frames: int, source_start: int, ti
 			v = cand
 			break
 	if v == null:
-		# 池满兜底：抢占最早结束的非当前主 gen voice（16 个在正常曲目下不会满）
-		v = _pool[0]
+		# 池满兜底：优先抢占非当前段 gen 的最早结束 voice，避免抢走正在播的主声部
+		v = null
 		for cand in _pool:
-			if cand.timeline_end < v.timeline_end:
+			if cand.owner_gen != _current_gen and (v == null or cand.timeline_end < v.timeline_end):
 				v = cand
+		if v == null:
+			v = _pool[0]
+			for cand in _pool:
+				if cand.timeline_end < v.timeline_end:
+					v = cand
+		push_warning("BgmDirector: voice 池已满，抢占一个正在播放的 voice")
 		_active.erase(v)
 	v.active = true
 	v.data = data
@@ -311,6 +323,11 @@ func _do_boundary(frame: int) -> void:
 	if _current_part == null:
 		return
 	if _current_part.play_mode == MusicPart.PlayMode.LOOP:
+		if _pending_section != null:
+			# 已有待提交的换段转场（含 overlap/fade 窗口跨过旧段循环边界）：
+			# 不再给旧段起新的循环 voice，旧主 voice 自然播到尾音结束，commit 时再处理。
+			_next_boundary_frame = INF_FRAME
+			return
 		_spawn_section_voices(_current_part, frame, _current_loop_start_frame, _current_gen, 0)
 		_primary_started_timeline = frame
 		_primary_source_start = _current_loop_start_frame
@@ -334,6 +351,9 @@ func _prepare_target_layers(section: MusicSection) -> void:
 		if not _layer_gain_current.has(key):
 			_layer_gain_current[key] = target
 			_layer_ramp_step[key] = 0.0
+		elif float(_layer_ramp_step.get(key, 0.0)) == 0.0 and not is_equal_approx(float(_layer_gain_current[key]), target):
+			# 目标段同 id 层使用不同的默认/缓存音量时，切段后应生效（旧实现每次重建 sync 音量）
+			_layer_gain_current[key] = target
 
 
 func _prepare_section_layers_for_start(part: MusicPart) -> void:
@@ -396,6 +416,18 @@ func _set_current_section_state(section: MusicSection, part: MusicPart, measure:
 	_current_loop_start_frame = int(measure["loop_start_frame"])
 
 
+func _retain_only_tail_old_gen(gen: int, frame: int) -> void:
+	for i in range(_active.size() - 1, -1, -1):
+		var v := _active[i]
+		if v.owner_gen != gen:
+			continue
+		var source_pos := v.source_start + (frame - v.timeline_start)
+		var in_tail := v.timeline_end <= frame or (_current_body_end_frame > 0 and source_pos >= _current_body_end_frame - 1)
+		if not in_tail:
+			v.active = false
+			_active.remove_at(i)
+
+
 func _do_pending_commit(frame: int) -> void:
 	var target := _pending_section
 	if target == null or target.parts.is_empty():
@@ -419,7 +451,9 @@ func _do_pending_commit(frame: int) -> void:
 		target_start_timeline = _pending_target_start_frame
 		if fade > 0:
 			_stop_gen_voices(old_gen)
-		# fade==0 时旧 voice 保留，继续播完尾音（边界正好是旧段本体结束）
+		else:
+			# 只有 commit 时已经在尾音区的旧 voice 才保留；非边界处手工/钳制 overlap 的旧本体 voice 必须停止
+			_retain_only_tail_old_gen(old_gen, frame)
 	elif fade > 0:
 		_stop_gen_voices(old_gen)
 		_spawn_section_voices(part, frame, 0, target_gen, fade)
@@ -693,7 +727,14 @@ func stop(fade_out: float = 0.0) -> void:
 	_stop_fade_active = true
 
 
+func _discard_pending_target_voices() -> void:
+	if _pending_target_triggered and _pending_new_gen != 0 and _pending_new_gen != _current_gen:
+		_stop_gen_voices(_pending_new_gen)
+	_pending_target_triggered = false
+
+
 func _clear_pending_scheduling() -> void:
+	_discard_pending_target_voices()
 	_pending_section = null
 	_pending_new_gen = 0
 	_pending_boundary_frame = INF_FRAME
@@ -701,7 +742,6 @@ func _clear_pending_scheduling() -> void:
 	_pending_commit_frame = INF_FRAME
 	_pending_overlap_frames = 0
 	_pending_fade_frames = 0
-	_pending_target_triggered = false
 	_pending_target_start_frame = 0
 
 
@@ -723,6 +763,15 @@ func set_layer_volume(layer_id: StringName, target_db: float, fade: float = 0.0)
 
 func reset_layer_volumes() -> void:
 	_desired_layer_db.clear()
+	if _current_part != null:
+		for layer in _current_part.layers:
+			if layer == null:
+				continue
+			var key := String(layer.layer_id)
+			var lin := db_to_linear(layer.volume_db)
+			_layer_gain_current[key] = lin
+			_layer_gain_target[key] = lin
+			_layer_ramp_step[key] = 0.0
 
 
 func get_current_section() -> MusicSection:
@@ -740,7 +789,12 @@ func get_current_playback_position() -> float:
 	if _current_part == null:
 		return 0.0
 	var heard := _heard_timeline_frame()
-	var pos := _primary_source_start + (heard - _primary_started_timeline)
+	var pos := 0
+	if _current_part.play_mode == MusicPart.PlayMode.LOOP and _primary_started_timeline > 0 and heard < _primary_started_timeline:
+		# 混音领先缓冲：新循环 voice 已排入时间轴但听感还在上一轮末尾，按上一轮尾音位置显示
+		pos = _current_body_end_frame - (_primary_started_timeline - heard)
+	else:
+		pos = _primary_source_start + (heard - _primary_started_timeline)
 	if _current_stream_length_frames > 0:
 		pos = clampi(pos, 0, _current_stream_length_frames)
 	return float(pos) / SAMPLE_RATE
@@ -851,7 +905,8 @@ func switch_section(section: MusicSection, mode: MusicTransition.Mode, overlap_s
 		return
 	_transition_token += 1
 	var from_section := _current_section
-	# 取消旧的待处理调度
+	# 取消旧的待处理调度；若上一个目标段的 voice 已经起播，也要回收掉，避免泄漏继续播
+	_discard_pending_target_voices()
 	_pending_trigger_frame = INF_FRAME
 	_pending_commit_frame = INF_FRAME
 	_pending_overlap_frames = maxi(int(round(overlap_seconds * SAMPLE_RATE)), 0)
@@ -863,7 +918,7 @@ func switch_section(section: MusicSection, mode: MusicTransition.Mode, overlap_s
 	_transition_waiting = true
 	transition_started.emit(from_section, section)
 
-	if mode == MusicTransition.Mode.IMMEDIATE or from_section == null or _current_part == null:
+	if mode == MusicTransition.Mode.IMMEDIATE or from_section == null or _current_part == null or not _playing or not _generator_running:
 		_pending_overlap_frames = 0
 		_pending_fade_frames = 0
 		_finish_pending_transition()
